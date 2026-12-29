@@ -18,6 +18,9 @@ Needs Windows 10 version 2004 or newer, 64-bit.
 
 ## Install
 
+There is no release to download yet. Until then, take both packages from the latest build under
+[Actions](https://github.com/ZsoltDunai/SteadyRec/actions) (needs a GitHub login), or build them yourself.
+
 - **Portable:** unpack `SteadyRec-…-portable.zip` anywhere and start `SteadyRec.exe`. It keeps its settings in that folder.
 - **Installer:** run `SteadyRec-….msi`. It installs for you only and needs no administrator.
 
@@ -35,6 +38,10 @@ folder or use shortcuts in other programs, because browsers do not allow that.
 - Recording one application leaves out its pop-up windows and some menus. Record the screen or an area to have them too.
 - Protected video, such as Netflix, is black in recordings. Windows intends that.
 - When the PC goes to sleep, the recording ends and is saved.
+
+## What comes next
+
+A small editor: cut, sound levels, zoom and captions. See the [plan](docs/EDITOR-PLAN.md).
 
 ## Build it yourself
 

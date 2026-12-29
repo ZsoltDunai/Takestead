@@ -119,7 +119,7 @@ So the desktop app is the main product and the browser version is for quick reco
 | **M3 Reliability** | Crash recovery, unplugging, low disk, sleep/lock | Killing the app mid-recording loses only the last seconds |
 | **M4 Release** | GitHub repository, README, automatic build, installer and portable zip | A clean PC can install and record |
 | **M5 Browser** | Static page | Works in current Chrome, Edge and Firefox within the table above |
-| Later | Editor: trim, cut, join, sound levels, then zoom and captions | Planned separately |
+| Later | Editor: trim, cut, join, sound levels, then zoom and captions | Planned in [docs/EDITOR-PLAN.md](docs/EDITOR-PLAN.md) |
 
 M0 comes first because it tests the riskiest assumption before any UI exists.
 
@@ -168,7 +168,7 @@ the video, warns about a muted speaker, a missing device or a full disk, and com
 | **M1 Engine** | Done, except moving between real screens with different scaling (needs the other monitors) |
 | **M2 App** | Done. The camera was tested, but it only saw black (ffmpeg gets the same picture), so colours and sharpness of a real scene are still unseen |
 | **M3 Reliability** | Done, except unplugging a screen while recording (needs the other monitors) |
-| **M4 Release** | Portable zip, installer, readme, licence and automatic build are prepared. Installed, used and uninstalled on this PC without an administrator. Not published, and not yet tried on a clean PC |
+| **M4 Release** | Portable zip, installer, readme, licence and automatic build are prepared. Installed, used and uninstalled on this PC without an administrator. Published on GitHub, which builds and tests every change. No release to download yet, and not yet tried on a clean PC |
 | **M5 Browser** | Done for Edge, Chrome and Firefox. Firefox saves WebM and manages only about 15 pictures per second at 1920x1080 here |
 
 **How a recording is written.** The first idea, short files joined at the end, was not needed. Windows writes the
@@ -223,7 +223,8 @@ the PC.
 - The camera with an open lens in good light.
 - Install and record on a clean PC.
 - Browser version: a whole screen with its sound in Edge and Chrome, shared by hand.
-- Publish: repository, a name that is free, and perhaps a signature so that Windows does not warn.
+- A name that is free (another screen recorder on GitHub is called "steadyrec" too), a first release to download, and
+  perhaps a signature so that Windows does not warn.
 
 ## 7. Review: what changed after checking the draft
 

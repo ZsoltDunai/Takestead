@@ -6,8 +6,8 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - run: dotnet build SteadyRec.slnx -c Release
@@ -15,7 +15,7 @@ jobs:
       - run: dotnet test tests/SteadyRec.Tests -c Release --no-build --filter "Category!=Hardware"
       - run: ./tools/publish.ps1
         shell: pwsh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SteadyRec
           path: |
