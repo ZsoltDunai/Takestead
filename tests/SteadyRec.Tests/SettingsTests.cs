@@ -14,7 +14,7 @@ public sealed class SettingsTests : IDisposable
         var chosen = new AppSettings
         {
             Kind = CaptureKind.Area, Screen = @"\\.\DISPLAY2", Area = new(@"\\.\DISPLAY1", 10, 20, 640, 480), SpeakerOn = false, Speaker = "a", MicrophoneOn = false, Microphone = "b", CameraOn = true, Camera = "c",
-            CameraPlace = CameraPlace.TopLeft, CameraPercent = 35, Fps = 60, Quality = VideoQuality.High, Folder = @"D:\Videos", SeparateSound = true,
+            CameraPlace = CameraPlace.TopLeft, CameraPercent = 35, Fps = 60, Quality = VideoQuality.High, Folder = @"D:\Videos", ForEditing = true,
             SpeakerVolume = 60, MicrophoneVolume = 150, ShowPointer = false, Countdown = 5, ControlBar = false, StopBelowGigabytes = 2,
             RecordShortcut = "F8", PauseShortcut = "", KeepInTray = true,
         };
@@ -38,6 +38,21 @@ public sealed class SettingsTests : IDisposable
         Assert.InRange(settings.CameraPercent, 10, 50);
         Assert.Equal(CameraPlace.BottomRight, settings.CameraPlace);
         Assert.Equal(new AppSettings().Folder, settings.Folder);
+    }
+
+    [Theory]
+    [InlineData("""{ "SeparateSound": true, "Fps": 60 }""", true)]
+    [InlineData("""{ "SeparateSound": false }""", false)]
+    [InlineData("""{ "ForEditing": true }""", true)]
+    public void What_version_0_9_called_separate_sound_is_understood(string content, bool expected)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, content);
+        var file = new SettingsFile(FilePath);
+        Assert.Equal(expected, file.Load().ForEditing);
+        file.Save(file.Load() with { ForEditing = false }); // and can be switched off again
+        Assert.False(file.Load().ForEditing);
+        Assert.DoesNotContain("SeparateSound", File.ReadAllText(FilePath));
     }
 
     [Fact]

@@ -16,29 +16,41 @@ public sealed class Mp4Writer : IDisposable
     private static readonly Guid KeyframeSpacingKey = new("95f31b26-95a4-41aa-9303-246a7fc6eef1"); // CODECAPI_AVEncMPVGOPSize
 
     private readonly Lock _gate = new();
-    private readonly IMFDXGIDeviceManager _manager;
-    private readonly IMFVideoSampleAllocatorEx _pool;
+    private readonly IMFDXGIDeviceManager? _manager;
+    private readonly IMFVideoSampleAllocatorEx? _pool;
     private readonly IMFSinkWriter _writer;
     private readonly int _video, _audio;
     private readonly long _frameDuration;
     private readonly string _path;
+    private readonly int _lengthBytes;
     private bool _used, _closed;
 
     public string VideoEncoder { get; }
 
     public Mp4Writer(string path, GraphicsDevice graphics, int width, int height, int fps, int videoBitrate, bool hardware, bool withSound)
+        : this(path, graphics, null, width, height, fps, videoBitrate, hardware, withSound) { }
+
+    /// <summary>For pictures that are already compressed, all like the ones in <paramref name="like"/>: see <see cref="WriteCompressed"/>.</summary>
+    public Mp4Writer(string path, Mp4File.Track like, int width, int height, int fps, int videoBitrate, bool withSound)
+        : this(path, null, like.H264 ?? throw new InvalidDataException("Only H.264 can be copied."), width, height, fps, videoBitrate, false, withSound) { }
+
+    private Mp4Writer(string path, GraphicsDevice? graphics, byte[]? description, int width, int height, int fps, int videoBitrate, bool hardware, bool withSound)
     {
         MediaFactory.MFStartup().CheckError();
         _path = path;
         _frameDuration = Qpc.TicksPerSecond / fps;
-        _manager = MediaFactory.MFCreateDXGIDeviceManager();
-        _manager.ResetDevice(graphics.Device).CheckError();
+        if (graphics is not null)
+        {
+            _manager = MediaFactory.MFCreateDXGIDeviceManager();
+            _manager.ResetDevice(graphics.Device).CheckError();
+        }
 
         using (var options = MediaFactory.MFCreateAttributes(5))
         {
             options.Set(SinkWriterAttributeKeys.ReadwriteEnableHardwareTransforms, hardware ? 1u : 0u);
-            options.Set(SinkWriterAttributeKeys.D3DManager, _manager);
-            options.Set(SinkWriterAttributeKeys.DisableThrottling, 1u);
+            if (_manager is not null) options.Set(SinkWriterAttributeKeys.D3DManager, _manager);
+            // Copying is faster than the disk: then Windows makes the reading wait.
+            options.Set(SinkWriterAttributeKeys.DisableThrottling, description is null ? 1u : 0u);
             options.Set(TranscodeAttributeKeys.TranscodeContainertype, TranscodeContainerTypeGuids.Fmpeg4);
             _writer = MediaFactory.MFCreateSinkWriterFromURL(path, null, options);
         }
@@ -47,10 +59,16 @@ public sealed class Mp4Writer : IDisposable
         using (var videoOut = VideoType(VideoFormatGuids.H264, width, height, fps))
         {
             videoOut.Set(MediaTypeAttributeKeys.AvgBitrate, (uint)videoBitrate);
-            videoOut.Set(MediaTypeAttributeKeys.Mpeg2Profile, 100u); // H.264 High
+            videoOut.Set(MediaTypeAttributeKeys.Mpeg2Profile, description is null ? 100u : description[1]); // 100: H.264 High
+            if (description is not null)
+            {
+                _lengthBytes = (description[4] & 3) + 1;
+                videoOut.SetBlob(MediaTypeAttributeKeys.MpegSequenceHeader, ParametersOf(description));
+            }
             _video = _writer.AddStream(videoOut);
+            if (description is not null) _writer.SetInputMediaType(_video, videoOut, null); // the same in and out: nothing is encoded
         }
-        using (var encoder = MediaFactory.MFCreateAttributes(1))
+        if (description is null) using (var encoder = MediaFactory.MFCreateAttributes(1))
         {
             encoder.Set(KeyframeSpacingKey, (uint)(fps * 2)); // seekable every 2 s
             _writer.SetInputMediaType(_video, videoIn, encoder);
@@ -66,16 +84,17 @@ public sealed class Mp4Writer : IDisposable
         }
 
         // Pictures return to this pool only when the encoder has finished with them, so none is overwritten early.
-        _pool = new IMFVideoSampleAllocatorEx(MediaFactory.MFCreateVideoSampleAllocatorEx(typeof(IMFVideoSampleAllocatorEx).GUID));
-        _pool.SetDirectXManager(_manager);
-        using (var poolOptions = MediaFactory.MFCreateAttributes(1))
+        if (_manager is not null)
         {
+            _pool = new IMFVideoSampleAllocatorEx(MediaFactory.MFCreateVideoSampleAllocatorEx(typeof(IMFVideoSampleAllocatorEx).GUID));
+            _pool.SetDirectXManager(_manager);
+            using var poolOptions = MediaFactory.MFCreateAttributes(1);
             poolOptions.Set(BindFlagsKey, (uint)(BindFlags.RenderTarget | BindFlags.ShaderResource));
             _pool.InitializeSampleAllocatorEx(4, 30, poolOptions, videoIn);
         }
 
         _writer.BeginWriting();
-        VideoEncoder = FindEncoderName();
+        VideoEncoder = description is null ? FindEncoderName() : "copied";
     }
 
     /// <summary>
@@ -85,7 +104,7 @@ public sealed class Mp4Writer : IDisposable
     public bool WriteFrame(long time, Action<ID3D11Texture2D> draw)
     {
         IMFSample sample;
-        try { sample = _pool.AllocateSample(); }
+        try { sample = _pool!.AllocateSample(); }
         catch (SharpGen.Runtime.SharpGenException e) when (e.HResult == EmptyPool) { return false; }
 
         using (sample)
@@ -103,6 +122,61 @@ public sealed class Mp4Writer : IDisposable
             _used = true;
         }
         return true;
+    }
+
+    /// <summary>Adds one picture as it is stored in an MP4 file.</summary>
+    public unsafe void WriteCompressed(long time, long duration, bool isKey, ReadOnlySpan<byte> picture)
+    {
+        // In a file every part of a picture begins with its length, for Windows with a fixed mark of three or four bytes.
+        int parts = 0;
+        for (int at = 0; at + _lengthBytes <= picture.Length; at += _lengthBytes + PartLength(picture[at..])) parts++;
+        int bytes = picture.Length + parts * (4 - _lengthBytes);
+        using var buffer = MediaFactory.MFCreateMemoryBuffer(bytes);
+        buffer.Lock(out nint data, out _, out _);
+        try
+        {
+            var to = new Span<byte>((void*)data, bytes);
+            for (int at = 0; at + _lengthBytes <= picture.Length;)
+            {
+                int length = PartLength(picture[at..]);
+                to[0] = to[1] = to[2] = 0;
+                to[3] = 1;
+                picture.Slice(at + _lengthBytes, length).CopyTo(to[4..]);
+                to = to[(4 + length)..];
+                at += _lengthBytes + length;
+            }
+        }
+        finally { buffer.Unlock(); }
+        buffer.CurrentLength = bytes;
+        using var sample = MediaFactory.MFCreateSample();
+        sample.AddBuffer(buffer);
+        sample.SampleTime = time;
+        sample.SampleDuration = duration;
+        if (isKey) sample.Set(SampleAttributeKeys.CleanPoint, 1u);
+        lock (_gate) _writer.WriteSample(_video, sample);
+        _used = true;
+    }
+
+    private int PartLength(ReadOnlySpan<byte> at)
+    {
+        int length = 0;
+        for (int i = 0; i < _lengthBytes; i++) length = length << 8 | at[i];
+        return length >= 0 && length <= at.Length - _lengthBytes ? length : throw new InvalidDataException("A picture in this file is damaged.");
+    }
+
+    /// <summary>What a decoder must know before the first picture, in the form that Windows wants.</summary>
+    private static byte[] ParametersOf(byte[] description)
+    {
+        var all = new List<byte>();
+        int at = 5;
+        for (int kind = 0; kind < 2; kind++) // sequences, then pictures
+            for (int count = description[at++] & (kind == 0 ? 31 : 255); count > 0; count--)
+            {
+                int length = description[at] << 8 | description[at + 1];
+                all.AddRange([0, 0, 0, 1, .. description.AsSpan(at + 2, length)]);
+                at += 2 + length;
+            }
+        return [.. all];
     }
 
     public unsafe void WriteSound(long firstSample, ReadOnlySpan<short> samples)
@@ -201,8 +275,8 @@ public sealed class Mp4Writer : IDisposable
     public void Dispose()
     {
         Close();
-        _pool.Dispose();
-        _manager.Dispose();
+        _pool?.Dispose();
+        _manager?.Dispose();
         MediaFactory.MFShutdown();
         if (!_used) File.Delete(_path); // cancelled before it began
     }

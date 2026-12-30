@@ -40,6 +40,10 @@ internal static class Program
         window-test               Checks every picture of a window that is resized, moved and minimized; --out FILE
           --across-screens        Moves it from one screen to the other and back instead
         screens-test              Compares videos of every screen with screenshots; --out FOLDER (it shows your screens)
+        numbered                  Makes a video in which every picture carries its number; --fps N --seconds N --separate --out FILE
+        play-test FILE            Plays such a video with many cuts in a window and looks for missing pictures; --seconds N --piece N, or --jumps for jumping and pausing
+        open-test FILE            Opens the player in many new processes and counts crashes; --times N --together N --recorded --collect
+        edit-test PART FILE       Edits a video from "numbered --separate" and checks what was saved; PART: cuts, sound, marks, quick, foreign, long, stop
         big-file                  Checks recordings over 4 GB; --gb N --out FILE
         finish FILE               Repairs a recording that was cut off by a crash
 
@@ -62,6 +66,11 @@ internal static class Program
                 case "markers": Markers.Run(Number(args, "--seconds", 20), Value(args, "--log") ?? "markers.csv", args.Contains("--behind")); return 0;
                 case "window-test": return WindowTest.Run(Value(args, "--out") ?? "window-test.mp4", args.Contains("--across-screens"));
                 case "screens-test": return ScreensTest.Run(Value(args, "--out") ?? "screens-test");
+                case "numbered": Numbered.Make(Value(args, "--out") ?? "numbered.mp4", (int)Number(args, "--fps", 30), Number(args, "--seconds", 60), args.Contains("--separate")); return 0;
+                case "play-test": return PlayTest.Run(args[1], Number(args, "--seconds", 30), Number(args, "--piece", 5), args.Contains("--jumps"));
+                case "open-test": return OpenTest.Run(args[1], (int)Number(args, "--times", 100), (int)Number(args, "--together", 4), [.. args.Where(a => a is "--recorded" or "--collect")]);
+                case "open-once": return OpenTest.Once(args[1], args.Contains("--recorded"), args.Contains("--collect"));
+                case "edit-test" when args.Length >= 3: return EditTest.Run(args[1], args[2], Value(args, "--out") ?? "edit-test");
                 case "big-file": return BigFile.Run(Value(args, "--out") ?? "big.mp4", Number(args, "--gb", 4.6));
                 case "finish" when args.Length >= 2: Console.WriteLine(Mp4Pieces.Finish(args[1]) is { } length ? $"Repaired, {length.TotalSeconds:0.0} s" : "Nothing to repair"); return 0;
                 case "check" when args.Length >= 3: return SyncCheck.Run(args[1], args[2]);

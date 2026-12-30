@@ -219,7 +219,7 @@ public sealed class MainModel : Observable, IDisposable
     public bool MicrophoneOn { get => _settings.MicrophoneOn; set => Change(_settings with { MicrophoneOn = value }); }
     public int SpeakerVolume { get => _settings.SpeakerVolume; set { Change(_settings with { SpeakerVolume = value }); _recorder?.SetVolume(SoundKind.Speaker, value / 100.0); } }
     public int MicrophoneVolume { get => _settings.MicrophoneVolume; set { Change(_settings with { MicrophoneVolume = value }); _recorder?.SetVolume(SoundKind.Microphone, value / 100.0); } }
-    public bool CameraOn { get => _settings.CameraOn && HasCamera; set => Change(_settings with { CameraOn = value, Camera = _settings.Camera ?? Camera?.Id }); } // the one shown, even if another is connected later
+    public bool CameraOn { get => _settings.CameraOn && HasCamera; set { Change(_settings with { CameraOn = value, Camera = _settings.Camera ?? Camera?.Id }); Raise(nameof(ForEditingHint)); } } // the one shown, even if another is connected later
     public Choice? Speaker { get => Speakers.FirstOrDefault(c => c.Id == _settings.Speaker); set { if (value is not null) Change(_settings with { Speaker = value.Id }); } }
     public Choice? Microphone { get => Microphones.FirstOrDefault(c => c.Id == _settings.Microphone); set { if (value is not null) Change(_settings with { Microphone = value.Id }); } }
     public Choice? Camera
@@ -265,6 +265,7 @@ public sealed class MainModel : Observable, IDisposable
     }
     public CameraPlace CameraPlace { get => _settings.CameraPlace; set { Change(_settings with { CameraPlace = value }); Raise(nameof(CameraInCorner)); } }
     public bool CameraInCorner => CameraPlace != CameraPlace.SeparateFile;
+    private bool CameraApart => ForEditing || !CameraInCorner;
     public int CameraPercent { get => _settings.CameraPercent; set => Change(_settings with { CameraPercent = value }); }
     public VideoQuality Quality { get => _settings.Quality; set => Change(_settings with { Quality = value }); }
     public int Fps { get => _settings.Fps; set => Change(_settings with { Fps = value }); }
@@ -277,7 +278,9 @@ public sealed class MainModel : Observable, IDisposable
     public bool AskFolder { get => _askFolder; private set { if (Set(ref _askFolder, value)) { Raise(nameof(ShowMain)); Raise(nameof(CanPress)); } } }
     public void UseFolder() { AskFolder = false; try { _file.Save(_settings); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Status = $"The settings could not be saved: {e.Message}"; } }
     public string Folder { get => _settings.Folder; set => Change(_settings with { Folder = value }); }
-    public bool SeparateSound { get => _settings.SeparateSound; set => Change(_settings with { SeparateSound = value }); }
+    public bool ForEditing { get => _settings.ForEditing; set { Change(_settings with { ForEditing = value }); Raise(nameof(ForEditingHint)); } }
+    public string ForEditingHint => !ForEditing ? "Keeps PC sound, microphone and camera apart, to change them later."
+        : CameraOn ? "The camera is not in the video itself. Open it with Edit and save it there to put it in." : "PC sound and microphone are also saved apart, for the editor.";
 
     // Shortcuts
 
@@ -327,7 +330,7 @@ public sealed class MainModel : Observable, IDisposable
 
     private void RefreshSpace()
     {
-        double perHour = VideoSize.GigabytesPerHour(Bitrate + (CameraOn && !CameraInCorner ? Bitrate / 2 : 0)) + (SeparateSound ? 1.4 : 0);
+        double perHour = VideoSize.GigabytesPerHour(Bitrate + (CameraOn && CameraApart ? Bitrate / 2 : 0)) + (ForEditing ? 1.4 : 0);
         if (FreeGigabytes() is { } free)
         {
             double hours = Math.Max(0, free - 1) / perHour; // the last gigabyte is left alone
@@ -514,12 +517,12 @@ public sealed class MainModel : Observable, IDisposable
                 SpeakerVolume = SpeakerVolume / 100.0,
                 MicrophoneVolume = MicrophoneVolume / 100.0,
                 Camera = CameraOn ? _cameras.FirstOrDefault(c => c.Id == Camera?.Id) : null,
-                CameraPlace = CameraPlace,
+                CameraPlace = CameraApart ? CameraPlace.SeparateFile : CameraPlace,
                 CameraSize = CameraPercent / 100.0,
                 Fps = Fps,
                 Quality = Quality,
                 ShowPointer = ShowPointer,
-                SeparateSound = SeparateSound,
+                SeparateSound = ForEditing,
             };
             // Everything slow happens during the countdown, so that the recording begins exactly when it ends.
             var ready = Task.Run(() => Recorder.Prepare(options));
@@ -534,7 +537,7 @@ public sealed class MainModel : Observable, IDisposable
             }
             recorder.Begin();
             (_recorder, recorder) = (recorder, null);
-            (_lastPath, _lastOptions) = (options.Path, options);
+            (_lastPath, _lastOptions, _lastPlace) = (options.Path, options, CameraInCorner ? CameraPlace : CameraPlace.BottomRight);
             _clock.Start();
             RecordedTarget = target;
             OpenMeters();
@@ -588,6 +591,7 @@ public sealed class MainModel : Observable, IDisposable
     }
 
     private RecorderOptions? _lastOptions;
+    private CameraPlace _lastPlace; // where the camera would have been, for the editor
     private string? _lastPath;
 
     /// <summary>For when Windows shuts down: completes the file before returning.</summary>
@@ -611,21 +615,21 @@ public sealed class MainModel : Observable, IDisposable
             var lost = report.Sound.Where(s => s.Failure is not null).Select(s => s.Name).Concat(report.Camera is { Failure: not null } c ? [c.Name] : []).ToList();
             Status = reason ?? (lost.Count > 0 ? $"Saved, but this was disconnected on the way: {string.Join(", ", lost)}" : $"Saved: {Path.GetFileName(_lastPath)}");
             LastFile = File.Exists(_lastPath) ? _lastPath : null;
-            if (_lastOptions is { } o && (o.SeparateSound || o.Camera is not null && o.CameraPlace == CameraPlace.SeparateFile)) WriteNotes(o, report);
+            if (_lastOptions is { } o && (o.SeparateSound || o.Camera is not null && o.CameraPlace == CameraPlace.SeparateFile)) WriteNotes(o, report, _lastPlace);
         }
         catch (Exception e) { Status = $"The recording could not be completed: {e.Message}"; }
         finally { _recorder = null; RecordedTarget = null; Busy(false); RefreshSpace(); OpenMeters(); }
     }
 
     /// <summary>Tells an editor which files belong together.</summary>
-    private static void WriteNotes(RecorderOptions options, RecorderReport report)
+    private static void WriteNotes(RecorderOptions options, RecorderReport report, CameraPlace place)
     {
         string? IfThere(string ending) => Path.ChangeExtension(options.Path, ending) is var path && File.Exists(path) ? Path.GetFileName(path) : null;
         var notes = new
         {
-            Video = Path.GetFileName(options.Path), report.Seconds, report.Width, report.Height, options.Fps,
+            Version = 1, Video = Path.GetFileName(options.Path), report.Seconds, report.Width, report.Height, options.Fps,
             SpeakerFile = IfThere("speaker.wav"), MicrophoneFile = IfThere("microphone.wav"), CameraFile = IfThere(".camera.mp4"),
-            options.SpeakerVolume, options.MicrophoneVolume,
+            options.SpeakerVolume, options.MicrophoneVolume, CameraPlace = place.ToString(), options.CameraSize,
             Pauses = report.Pauses.Select((p, i) => new
             {
                 AtSecond = Math.Round((p.From - report.Pauses.Take(i).Sum(q => q.To - q.From)) / 1e7, 3),

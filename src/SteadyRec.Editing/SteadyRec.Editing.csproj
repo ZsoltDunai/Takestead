@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWPF>true</UseWPF> <!-- for the letters of captions and for showing pictures in a window -->
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SteadyRec.Capture\SteadyRec.Capture.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SteadyRec.Proof" />
+    <InternalsVisibleTo Include="SteadyRec.Tests" />
+  </ItemGroup>
+</Project>

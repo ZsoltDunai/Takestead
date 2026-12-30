@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using SteadyRec.Capture;
 using SteadyRec.Core;
+using SteadyRec.Core.Editing;
+using SteadyRec.Editing;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Xunit;
@@ -113,6 +115,100 @@ public sealed class PictureTests : IDisposable
         var pixels = new uint[Width * Height];
         Array.Fill(pixels, 0xFFFF0000);
         return Texture(pixels);
+    }
+
+    // The editor's drawing
+
+    private static readonly Recording Whole = new() { File = "x.mp4", Bytes = 1, Seconds = 10, Width = Width, Height = Height, Fps = 30 };
+
+    /// <summary>A picture full of small details, so that any change shows.</summary>
+    private unsafe ID3D11Texture2D Detailed(out byte[] pixels)
+    {
+        var random = new Random(7);
+        pixels = new byte[Width * Height * 3 / 2];
+        for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++) pixels[y * Width + x] = (byte)(16 + (x / 8 + y / 8) % 2 * 150 + random.Next(50));
+        for (int i = Width * Height; i < pixels.Length; i++) pixels[i] = (byte)random.Next(60, 200);
+        var texture = _graphics.CreateNv12Texture(Width, Height);
+        fixed (byte* data = pixels) _graphics.UploadNv12(texture, (nint)data, Width);
+        return texture;
+    }
+
+    [Fact]
+    public void Where_nothing_is_drawn_not_a_single_bit_changes()
+    {
+        using var source = Detailed(out byte[] before);
+        using var painter = new Painter(_graphics, Width, Height);
+        var edit = Edit.Of(Whole).Add(new Cover(0, 0, 100) { Area = new(0.25, 0.25, 0.1, 0.1) }).Add(new Caption(0, 0, 100) { Text = "x", X = 0.5, Y = 0.9 });
+        painter.Paint(edit, edit.Pieces[0], 5, new Decoded(source, Width, Height), null);
+        var (light, colour) = Read(painter.Canvas);
+        int same = 0, black = 0;
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+            {
+                bool box = x >= 480 && x < 672 && y >= 270 && y < 378;
+                if (box) { if (light(x, y) == 16 && colour(x, y) == (128, 128)) black++; }
+                else if ((x < 470 || x > 684 || y < 260 || y > 390) && y < 880) { Assert.Equal(before[y * Width + x], light(x, y)); same++; }
+            }
+        Assert.Equal(192 * 108, black);
+        Assert.True(same > 1_500_000);
+        Assert.Contains(Enumerable.Range(900, 120), x => light(x, 972) > 200); // the letter is white
+    }
+
+    [Fact]
+    public void A_zoom_shows_the_chosen_part_at_the_right_place()
+    {
+        // Brightness rises to the right, colour changes downwards: every place can be recognized.
+        var pixels = new byte[Width * Height * 3 / 2];
+        for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++) pixels[y * Width + x] = (byte)(20 + x * 200.0 / Width);
+        for (int y = 0; y < Height / 2; y++) for (int x = 0; x < Width; x += 2) (pixels[(Height + y) * Width + x], pixels[(Height + y) * Width + x + 1]) = ((byte)(40 + y * 160 / (Height / 2)), (byte)(40 + x * 160 / Width));
+        using var source = _graphics.CreateNv12Texture(Width, Height);
+        unsafe { fixed (byte* data = pixels) _graphics.UploadNv12(source, (nint)data, Width); }
+        using var painter = new Painter(_graphics, Width, Height);
+        var edit = Edit.Of(Whole).Add(new Zoom(0, 0, 200) { X = 0.75, Y = 0.25, Factor = 2 });
+        painter.Paint(edit, edit.Pieces[0], 100, new Decoded(source, Width, Height), null); // the upper right quarter
+        var (light, colour) = Read(painter.Canvas);
+        for (int y = 4; y < Height - 4; y += 97)
+            for (int x = 4; x < Width - 4; x += 61)
+            {
+                Close((int)(20 + (960 + x / 2.0) * 200 / Width), light(x, y), 2, $"brightness at {x},{y}");
+                Close(40 + y / 4 * 160 / (Height / 2), colour(x, y).U, 2, $"colour at {x},{y}");
+                Close(40 + (960 + x / 2) * 160 / Width, colour(x, y).V, 2, $"colour at {x},{y}");
+            }
+    }
+
+    [Fact]
+    public void Another_size_is_fitted_in_with_black_bars()
+    {
+        var pixels = new byte[640 * 480 * 3 / 2];
+        pixels.AsSpan(0, 640 * 480).Fill(150);
+        pixels.AsSpan(640 * 480).Fill(100);
+        using var source = _graphics.CreateNv12Texture(640, 480);
+        unsafe { fixed (byte* data = pixels) _graphics.UploadNv12(source, (nint)data, 640); }
+        using var painter = new Painter(_graphics, Width, Height);
+        var edit = Edit.Of(Whole);
+        painter.Paint(edit, edit.Pieces[0], 5, new Decoded(source, 640, 480), null);
+        var (light, colour) = Read(painter.Canvas);
+        foreach (int x in new[] { 0, 100, 236, 1684, 1919 }) { Close(16, light(x, 500), 1, $"bar at {x}"); Close(128, colour(x, 500).U, 1, $"bar at {x}"); }
+        foreach (int x in new[] { 244, 900, 1674 }) { Close(150, light(x, 500), 1, $"picture at {x}"); Close(100, colour(x, 500).V, 1, $"picture at {x}"); }
+    }
+
+    [Theory]
+    [InlineData(false, 235)] // white stays white, whatever the range
+    [InlineData(true, 255)]
+    public void White_of_other_files_stays_white(bool full, int from)
+    {
+        var pixels = new byte[Width * Height * 3 / 2];
+        pixels.AsSpan(0, Width * Height).Fill((byte)from);
+        pixels.AsSpan(Width * Height).Fill(128);
+        using var source = _graphics.CreateNv12Texture(Width, Height);
+        unsafe { fixed (byte* data = pixels) _graphics.UploadNv12(source, (nint)data, Width); }
+        using var painter = new Painter(_graphics, Width, Height);
+        var edit = Edit.Of(Whole);
+        painter.Paint(edit, edit.Pieces[0], 5, new Decoded(source, Width, Height, IsOldColour: true, IsFullRange: full), null);
+        var (light, colour) = Read(painter.Canvas);
+        Close(235, light(700, 500), 1, "white");
+        Close(128, colour(700, 500).U, 1, "no colour");
+        Close(128, colour(700, 500).V, 1, "no colour");
     }
 
     private unsafe ID3D11Texture2D Texture(uint[] pixels)

@@ -3,7 +3,7 @@
 *SteadyRec is a working title. Draft and review: 26 December 2026. State of the work: end of section 6.*
 
 A free, open source screen recorder for Windows. No licence keys, account, watermark or time limit.
-A browser version with fewer features follows, and an editor comes later.
+A browser version with fewer features follows, and then an editor.
 
 ## 1. What version 1 must do
 
@@ -119,7 +119,7 @@ So the desktop app is the main product and the browser version is for quick reco
 | **M3 Reliability** | Crash recovery, unplugging, low disk, sleep/lock | Killing the app mid-recording loses only the last seconds |
 | **M4 Release** | GitHub repository, README, automatic build, installer and portable zip | A clean PC can install and record |
 | **M5 Browser** | Static page | Works in current Chrome, Edge and Firefox within the table above |
-| Later | Editor: trim, cut, join, sound levels, then zoom and captions | Planned in [docs/EDITOR-PLAN.md](docs/EDITOR-PLAN.md) |
+| Afterwards | Editor: trim, cut, join, sound levels, zoom and captions | [docs/EDITOR-PLAN.md](docs/EDITOR-PLAN.md) |
 
 M0 comes first because it tests the riskiest assumption before any UI exists.
 
@@ -161,13 +161,13 @@ with corner and size, quality, frame rate, folder with free space, open-folder b
 saved at once in `%APPDATA%\SteadyRec\settings.json` and was checked by operating the real window. It keeps itself out of
 the video, warns about a muted speaker, a missing device or a full disk, and completes the file when it is closed.
 
-### State on 29 December 2026
+### State on 30 December 2026
 
 | | State |
 |---|---|
-| **M1 Engine** | Done, except moving between real screens with different scaling (needs the other monitors) |
+| **M1 Engine** | Done, also with two real screens of different size and scaling |
 | **M2 App** | Done. The camera was tested, but it only saw black (ffmpeg gets the same picture), so colours and sharpness of a real scene are still unseen |
-| **M3 Reliability** | Done, except unplugging a screen while recording (needs the other monitors) |
+| **M3 Reliability** | Done, except unplugging a screen while recording: not tried yet |
 | **M4 Release** | Portable zip, installer, readme, licence and automatic build are prepared. Installed, used and uninstalled on this PC without an administrator. Published on GitHub, which builds and tests every change. No release to download yet, and not yet tried on a clean PC |
 | **M5 Browser** | Done for Edge, Chrome and Firefox. Firefox saves WebM and manages only about 15 pictures per second at 1920x1080 here |
 
@@ -180,6 +180,8 @@ crash, at the next start of the app.
 
 | Check | Result |
 |---|---|
+| Two screens (1920x1080 at 125% and 2560x1440 at 100%): an application dragged between them, half on each, resized, minimized | 529 of 529 pictures correct |
+| Each screen and three areas on each, compared with screenshots; one video going from one screen to the other | right place, size and exact pixel. This found a fault: areas beginning at an odd pixel were one pixel off with the Intel driver. Fixed |
 | Window changing its size while recorded, 10 runs of about 180 changes | about 6,700 pictures, none distorted, cut off or partly empty |
 | 10 minutes with the PC busy (builds and browser tests alongside) | 18,003 pictures, none dropped or skipped; sound 3 ms from the picture at the end (median), worst of 309 markers 105 ms; 1.2% processor |
 | Two pauses | sound within 18 ms of the picture everywhere |
@@ -218,8 +220,7 @@ the PC.
 
 **Still to do before version 1.0**
 
-- With the other monitors: move an application between screens with different scaling, go on with another screen while
-  recording, unplug a screen, choose areas on each.
+- Unplug a screen while recording.
 - The camera with an open lens in good light.
 - Install and record on a clean PC.
 - Browser version: a whole screen with its sound in Edge and Chrome, shared by hand.
@@ -244,9 +245,8 @@ the PC.
 - **Own engine is more work than a library.** M0 limits the risk; the fallback is ScreenRecorderLib.
 - **Two graphics chips.** This laptop has Intel HD 530 and GeForce GTX 960M. The encoder must run on the right one,
   with a software fallback.
-- **Multi-screen needs a real test.** Only the laptop screen (1920x1080, 125%) was connected while planning.
-  Size changes can be tested on one screen, but moving, switching and unplugging must be tested with the other
-  monitors attached before M1 and M3 count as done.
+- **Screens.** Tested with two of different size and scaling. Not tested: unplugging one while recording, three screens, and
+  drawing an area by hand on the second one (the area itself was tested there).
 - **Unsigned installer.** Windows SmartScreen will warn until the app is signed.
 - **Protected video** (Netflix and similar) records as black. That is intended by Windows and will not be bypassed.
 

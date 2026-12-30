@@ -13,6 +13,7 @@ sent over the internet.
 - A small **control bar** and **shortcuts in every program**: Ctrl+Shift+F9 records and stops, Ctrl+Shift+F10 pauses.
 - Choose where recordings are saved, and open that folder with one click.
 - If the PC crashes, the recording is repaired at the next start. Only the last second is missing.
+- **Edit** right away: cut, zoom in, add captions, cover something private, set the sound, and save as a new video.
 
 Needs Windows 10 version 2004 or newer, 64-bit.
 
@@ -24,10 +25,29 @@ There is no release to download yet. Until then, take both packages from the lat
 - **Portable:** unpack `SteadyRec-…-portable.zip` anywhere and start `SteadyRec.exe`. It keeps its settings in that folder.
 - **Installer:** run `SteadyRec-….msi`. It installs for you only and needs no administrator.
 
-Neither is signed yet, so Windows may warn at the first start.
+Neither is signed yet, so Windows may warn at the first start. That start can also take up to a minute, because
+Windows checks the new file. After that it takes 2 to 3 seconds.
 
 There is also a [browser version](web/index.html) for quick recordings in Edge, Chrome or Firefox. It cannot choose a speaker, open the
 folder or use shortcuts in other programs, because browsers do not allow that.
+
+## Editing
+
+Press **Edit** after a recording, or **Edit a recording…** for an earlier one.
+
+![The editor](docs/pictures/6-editor.png)
+
+- **Split** (S) cuts at the red line, **Delete** takes a piece out. Drag the ends of a piece to trim it, or its middle to
+  move it. Everything can be undone, and the recording itself is never changed.
+- **Zoom** enlarges a part of the picture, **Caption** writes on it, **Cover** puts a black box over something private. Drag
+  them in the picture, and their ends in the timeline.
+- Space plays, the arrow keys go picture by picture, Ctrl with an arrow key goes to the next cut.
+- **Add recording…** puts another video behind the first.
+- Switch on **Record for editing** before recording to set the PC sound, the microphone and the camera apart afterwards.
+- **Quick save** copies the pictures instead of encoding them again. It takes seconds and loses no quality, but only works for
+  plain cuts, and a piece can begin up to 2 seconds later than you cut.
+
+The edit is kept in a small `.edit.json` file next to the recording, so you can go on another day.
 
 ## Good to know
 
@@ -38,10 +58,11 @@ folder or use shortcuts in other programs, because browsers do not allow that.
 - Recording one application leaves out its pop-up windows and some menus. Record the screen or an area to have them too.
 - Protected video, such as Netflix, is black in recordings. Windows intends that.
 - When the PC goes to sleep, the recording ends and is saved.
+- The editor opens MP4 files with H.264 video and AAC sound, also from other programs. Videos filmed upright are refused.
 
 ## What comes next
 
-A small editor: cut, sound levels, zoom and captions. See the [plan](docs/EDITOR-PLAN.md).
+A first release to download. See the [plan](PLAN.md) and the [editor's plan](docs/EDITOR-PLAN.md) for what was built and measured.
 
 ## Build it yourself
 
@@ -54,7 +75,7 @@ dotnet test tests/SteadyRec.Tests -c Release
 ```
 
 `src/SteadyRec.Core` has everything without Windows calls, `src/SteadyRec.Capture` the recording engine,
-`src/SteadyRec.App` the window, and `src/SteadyRec.Proof` a console program with measuring tools: for example
+`src/SteadyRec.Editing` reading, playing and saving for the editor, `src/SteadyRec.App` the windows, and `src/SteadyRec.Proof` a console program with measuring tools: for example
 `window-test`, which records a window through 180 size changes and checks every picture. See [PLAN.md](PLAN.md) for the
 design and what was measured.
 

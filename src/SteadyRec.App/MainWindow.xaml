@@ -4,82 +4,6 @@
         Title="SteadyRec" Width="880" SizeToContent="Height" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
   <Window.Resources>
-    <BooleanToVisibilityConverter x:Key="Visible" />
-    <Style x:Key="Card" TargetType="Border">
-      <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="16,14" />
-      <Setter Property="Margin" Value="0,0,0,12" />
-    </Style>
-    <Style x:Key="Heading" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="15" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style x:Key="Quiet" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-    <!-- A warning line that takes no room while it is empty. -->
-    <Style x:Key="Note" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,6,0,0" />
-      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
-      <Style.Triggers>
-        <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
-      </Style.Triggers>
-    </Style>
-    <Style x:Key="Icon" TargetType="TextBlock">
-      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
-      <Setter Property="FontSize" Value="16" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style x:Key="Switch" TargetType="CheckBox">
-      <Setter Property="HorizontalAlignment" Value="Right" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="CheckBox">
-            <Border x:Name="Track" Width="40" Height="20" CornerRadius="10" BorderThickness="1"
-                    Background="Transparent" BorderBrush="{DynamicResource TextFillColorSecondaryBrush}">
-              <Ellipse x:Name="Knob" Width="12" Height="12" HorizontalAlignment="Left" Margin="3,0"
-                       Fill="{DynamicResource TextFillColorSecondaryBrush}" />
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
-                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-              </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-              </Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Track" Property="Opacity" Value="0.4" /></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-    <Style x:Key="Meter" TargetType="ProgressBar">
-      <Setter Property="Height" Value="4" />
-      <Setter Property="Maximum" Value="1" />
-      <Setter Property="Margin" Value="0,8,0,0" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ProgressBar">
-            <Border x:Name="PART_Track" CornerRadius="2" Background="{DynamicResource ControlStrokeColorDefaultBrush}">
-              <Border x:Name="PART_Indicator" CornerRadius="2" HorizontalAlignment="Left" Background="{DynamicResource AccentFillColorDefaultBrush}" />
-            </Border>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
     <Style x:Key="Segment" TargetType="RadioButton">
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="GroupName" Value="Kind" />
@@ -157,13 +81,15 @@
                    Typography.NumeralAlignment="Tabular" AutomationProperties.AutomationId="Time" />
         <TextBlock Grid.Column="3" Text="{Binding Status}" VerticalAlignment="Center" Margin="18,0" TextWrapping="Wrap" MaxHeight="40"
                    TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}" AutomationProperties.AutomationId="Status" />
-        <Button Grid.Column="4" Content="Show in folder" Click="OnShowFile" VerticalAlignment="Center">
-          <Button.Style>
-            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+          <StackPanel.Style>
+            <Style TargetType="StackPanel">
               <Style.Triggers><DataTrigger Binding="{Binding LastFile}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
             </Style>
-          </Button.Style>
-        </Button>
+          </StackPanel.Style>
+          <Button Content="Edit" Click="OnEdit" ToolTip="Cut, zoom, add text and set the sound" Margin="0,0,8,0" Padding="14,6" />
+          <Button Content="Show in folder" Click="OnShowFile" />
+        </StackPanel>
         <ToggleButton Grid.Column="5" IsChecked="{Binding ShowOptions}" ToolTip="Options" Margin="8,0,0,0" Padding="10,7" VerticalAlignment="Center" AutomationProperties.Name="Options">
           <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" />
         </ToggleButton>
@@ -328,8 +254,6 @@
               <Slider Maximum="200" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding MicrophoneVolume}" VerticalAlignment="Center" AutomationProperties.Name="Microphone volume" />
             </DockPanel>
             <TextBlock Text="{Binding MicrophoneNote}" Style="{StaticResource Note}" />
-
-            <CheckBox Content="Also save each sound as its own file, for editing later" IsChecked="{Binding SeparateSound}" IsEnabled="{Binding IsIdle}" Margin="0,12,0,0" />
           </StackPanel>
         </Border>
 
@@ -362,6 +286,17 @@
                 </StackPanel>
               </Grid>
             </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="Edit a recording…" Click="OnEditOther" Padding="12,6" />
+              <TextBlock Text="Editing" Style="{StaticResource Heading}" />
+            </DockPanel>
+            <CheckBox Content="Record for editing" IsChecked="{Binding ForEditing}" IsEnabled="{Binding IsIdle}" Margin="0,8,0,0" ToolTip="Costs about 0.7 GB per hour for each sound" />
+            <TextBlock Text="{Binding ForEditingHint, Mode=OneWay}" Style="{StaticResource Quiet}" Margin="0,2,0,0" AutomationProperties.AutomationId="ForEditingHint" />
           </StackPanel>
         </Border>
       </StackPanel>

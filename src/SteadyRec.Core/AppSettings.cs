@@ -33,7 +33,10 @@ public sealed record AppSettings
     /// <summary>A recording is completed when less than this is free on the disk.</summary>
     public double StopBelowGigabytes { get; init; } = 0.5;
     public string Folder { get; init; } = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
-    public bool SeparateSound { get; init; }
+    /// <summary>Each sound and the camera also become files of their own, so that the editor can still change them.</summary>
+    public bool ForEditing { get; init; }
+    /// <summary>What version 0.9 called it, when it was only about the sound.</summary>
+    [JsonInclude] internal bool SeparateSound { init { if (value) ForEditing = true; } }
     /// <summary>Empty means no shortcut.</summary>
     public string RecordShortcut { get; init; } = "Ctrl+Shift+F9";
     public string PauseShortcut { get; init; } = "Ctrl+Shift+F10";

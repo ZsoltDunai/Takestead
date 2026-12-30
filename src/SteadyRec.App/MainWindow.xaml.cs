@@ -58,13 +58,18 @@ public partial class MainWindow : Window
     }
 
     /// <summary>On Windows 10 the title bar does not follow the dark theme by itself.</summary>
+    internal static void DarkTitle(Window window)
+    {
+        const string key = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+        int dark = Registry.GetValue(key, "AppsUseLightTheme", 1) is 0 ? 1 : 0;
+        _ = DwmSetWindowAttribute(new WindowInteropHelper(window).Handle, 20, ref dark, sizeof(int));
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         Overlay.KeepBehind(this);
-        const string key = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-        int dark = Registry.GetValue(key, "AppsUseLightTheme", 1) is 0 ? 1 : 0;
-        _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref dark, sizeof(int));
+        DarkTitle(this);
 
         _keys = new GlobalKeys(new WindowInteropHelper(this).Handle);
         _keys.Pressed += id =>
@@ -265,6 +270,14 @@ public partial class MainWindow : Window
     }
 
     private void OnShowFile(object sender, RoutedEventArgs e) => ShowFile();
+
+    private void OnEdit(object sender, RoutedEventArgs e) { if (_model.LastFile is { } file) EditorWindow.Open(file); }
+
+    private void OnEditOther(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = "Edit a recording", Filter = EditorWindow.FileFilter, InitialDirectory = Directory.Exists(_model.Folder) ? _model.Folder : "" };
+        if (dialog.ShowDialog(this) == true) EditorWindow.Open(dialog.FileName);
+    }
 
     private void ShowFile()
     {

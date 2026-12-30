@@ -76,10 +76,10 @@ public static class Mp4Pieces
 
     // Reading
 
-    private readonly record struct Box(long Start, long Size, int Header, string Type);
+    internal readonly record struct Box(long Start, long Size, int Header, string Type);
 
     /// <summary>Null at the end of the file, or when the next box is not completely there.</summary>
-    private static Box? NextBox(FileStream file, long at)
+    internal static Box? NextBox(FileStream file, long at)
     {
         Span<byte> head = stackalloc byte[16];
         if (at + 8 > file.Length) return null;
@@ -102,30 +102,30 @@ public static class Mp4Pieces
         return null;
     }
 
-    private static byte[] Read(FileStream file, long at, long size)
+    internal static byte[] Read(FileStream file, long at, long size, long most = 64 << 20)
     {
-        if (size > 64 << 20) throw new InvalidDataException("This is not a usable MP4 file.");
+        if (size > most) throw new InvalidDataException("This is not a usable MP4 file.");
         var data = new byte[size];
         file.Position = at;
         file.ReadExactly(data);
         return data;
     }
 
-    private static uint U32(byte[] d, int at) => BinaryPrimitives.ReadUInt32BigEndian(d.AsSpan(at));
-    private static long I64(byte[] d, int at) => BinaryPrimitives.ReadInt64BigEndian(d.AsSpan(at));
-    private static string TypeAt(byte[] d, int at) => Encoding.Latin1.GetString(d, at + 4, 4);
+    internal static uint U32(byte[] d, int at) => BinaryPrimitives.ReadUInt32BigEndian(d.AsSpan(at));
+    internal static long I64(byte[] d, int at) => BinaryPrimitives.ReadInt64BigEndian(d.AsSpan(at));
+    internal static string TypeAt(byte[] d, int at) => Encoding.Latin1.GetString(d, at + 4, 4);
 
-    private static IEnumerable<int> Children(byte[] d, int box, int header)
+    internal static IEnumerable<int> Children(byte[] d, int box, int header)
     {
         int end = box + (int)U32(d, box);
         for (int at = box + header; at + 8 <= end && U32(d, at) >= 8; at += (int)U32(d, at)) yield return at;
     }
 
     /// <summary>Position of the first box of a type inside the box at the start of <paramref name="d"/>, or -1.</summary>
-    private static int Find(byte[] d, int header, string type, int box = 0) =>
+    internal static int Find(byte[] d, int header, string type, int box = 0) =>
         Children(d, box, header).Where(at => TypeAt(d, at) == type).DefaultIfEmpty(-1).First();
 
-    private static int Path(byte[] d, int box, params string[] types)
+    internal static int Path(byte[] d, int box, params string[] types)
     {
         foreach (string type in types) if ((box = Find(d, 8, type, box)) < 0) throw new InvalidDataException($"The MP4 file has no {type}.");
         return box;

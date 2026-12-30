@@ -3,6 +3,7 @@
     <Project Path="src/SteadyRec.App/SteadyRec.App.csproj" />
     <Project Path="src/SteadyRec.Capture/SteadyRec.Capture.csproj" />
     <Project Path="src/SteadyRec.Core/SteadyRec.Core.csproj" />
+    <Project Path="src/SteadyRec.Editing/SteadyRec.Editing.csproj" />
     <Project Path="src/SteadyRec.Proof/SteadyRec.Proof.csproj" />
   </Folder>
   <Folder Name="/tests/">
