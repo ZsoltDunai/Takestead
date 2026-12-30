@@ -1,22 +1,22 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <!-- For the current user only, so no administrator is needed. -->
-  <Package Name="SteadyRec" Manufacturer="SteadyRec contributors" Version="$(AppVersion)" UpgradeCode="6f0f8d0e-5e0b-4c58-9d0f-3b8f1f2a7c51" Scope="perUser">
-    <MajorUpgrade DowngradeErrorMessage="A newer version of SteadyRec is already installed." />
+  <Package Name="Takestead" Manufacturer="Takestead contributors" Version="$(AppVersion)" UpgradeCode="6f0f8d0e-5e0b-4c58-9d0f-3b8f1f2a7c51" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Takestead is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
-    <Icon Id="SteadyRec.ico" SourceFile="..\src\SteadyRec.App\Assets\ready.ico" />
-    <Property Id="ARPPRODUCTICON" Value="SteadyRec.ico" />
+    <Icon Id="Takestead.ico" SourceFile="..\src\Takestead.App\Assets\ready.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Takestead.ico" />
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsFolder" Name="Programs">
-        <Directory Id="INSTALLFOLDER" Name="SteadyRec" />
+        <Directory Id="INSTALLFOLDER" Name="Takestead" />
       </Directory>
     </StandardDirectory>
 
     <Feature Id="Main">
       <Files Include="$(AppFiles)\**" Directory="INSTALLFOLDER" />
       <Component Id="StartMenu" Directory="ProgramMenuFolder" Guid="b0b3c8a1-0a63-4a5e-8a62-7d6c0b0f4e11">
-        <Shortcut Id="StartMenuShortcut" Name="SteadyRec" Description="Screen recorder" Target="[INSTALLFOLDER]SteadyRec.exe" WorkingDirectory="INSTALLFOLDER" Icon="SteadyRec.ico" />
-        <RegistryValue Root="HKCU" Key="Software\SteadyRec" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+        <Shortcut Id="StartMenuShortcut" Name="Takestead" Description="Screen recorder" Target="[INSTALLFOLDER]Takestead.exe" WorkingDirectory="INSTALLFOLDER" Icon="Takestead.ico" />
+        <RegistryValue Root="HKCU" Key="Software\Takestead" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </Feature>
   </Package>

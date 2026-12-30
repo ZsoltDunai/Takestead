@@ -1,6 +1,6 @@
-# Draws the three icons of SteadyRec: ready (also the program's own icon), recording and paused.
+# Draws the three icons of Takestead: ready (also the program's own icon), recording and paused.
 Add-Type -AssemblyName System.Drawing
-$folder = Join-Path $PSScriptRoot '..\src\SteadyRec.App\Assets'
+$folder = Join-Path $PSScriptRoot '..\src\Takestead.App\Assets'
 $sizes = 16, 20, 24, 32, 40, 48, 64, 256
 
 function Get-Drawing([int]$size, [string]$colour, [bool]$paused) {

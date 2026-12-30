@@ -10,14 +10,14 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - run: dotnet build SteadyRec.slnx -c Release
+      - run: dotnet build Takestead.slnx -c Release
       # The others need a real graphics chip and screen.
-      - run: dotnet test tests/SteadyRec.Tests -c Release --no-build --filter "Category!=Hardware"
+      - run: dotnet test tests/Takestead.Tests -c Release --no-build --filter "Category!=Hardware"
       - run: ./tools/publish.ps1
         shell: pwsh
       - uses: actions/upload-artifact@v7
         with:
-          name: SteadyRec
+          name: Takestead
           path: |
             dist/*.zip
             dist/*.msi

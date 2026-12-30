@@ -1,4 +1,4 @@
-# SteadyRec editor: plan and result
+# Takestead editor: plan and result
 
 *Planned on 29 December 2026, built and tested on 30 December 2026. All four steps are done; section 4 says how well.*
 
@@ -36,7 +36,7 @@ with H.264 and AAC, an editor in the browser.
 
 ## 3. What was measured first
 
-A small test program, built on SteadyRec's own engine, on this laptop (i7-6700HQ, Intel HD 530) with a two-minute 1920x1080
+A small test program, built on Takestead's own engine, on this laptop (i7-6700HQ, Intel HD 530) with a two-minute 1920x1080
 video at 30 fps and 8 Mbit/s:
 
 | Question | Result | What follows |
@@ -55,7 +55,7 @@ The video was made of artificial moving patterns.
 
 ## 4. What was reached
 
-On the same laptop, with test videos in which every picture carries its number and two tones mark the time. `SteadyRec.Proof`
+On the same laptop, with test videos in which every picture carries its number and two tones mark the time. `Takestead.Proof`
 repeats all of it (`numbered`, `play-test`, `edit-test`, `open-test`).
 
 | Step | Result |
@@ -76,9 +76,9 @@ through the interface for screen readers; dragging with the mouse is tested belo
 ## 5. How it is built
 
 ```
-src/SteadyRec.Core/Editing/     the edit itself: pieces, times, undo, project file. No Windows calls, fully unit tested
-src/SteadyRec.Editing/          reading, playing, saving, small pictures, sound curves
-src/SteadyRec.App/Editor*       the window
+src/Takestead.Core/Editing/     the edit itself: pieces, times, undo, project file. No Windows calls, fully unit tested
+src/Takestead.Editing/          reading, playing, saving, small pictures, sound curves
+src/Takestead.App/Editor*       the window
 ```
 
 It is part of the same program, so there is no second download. What exists already is used again: `CanvasRenderer` (fits,
@@ -88,7 +88,7 @@ scales and crops), `Mp4Writer`, `Mp4Pieces`, `SoundTrack`.
 replaced by a new list, so undo is simply the previous list. Zooms and captions belong to a place in the *recording*, not in
 the result, so they stay where they belong when something before them is cut out.
 
-**The project file** (`SteadyRec 2026-….edit.json`) holds that list and the names, lengths and sizes of the recordings, with
+**The project file** (`Takestead 2026-….edit.json`) holds that list and the names, lengths and sizes of the recordings, with
 paths relative to itself.
 
 **Playing.** The sound is the clock and the picture follows it. Two readers take turns: while one plays a piece, the other
@@ -125,7 +125,7 @@ final name only when it is complete.
 
 | Problem found | Change |
 |---|---|
-| In the first draft of the quick save, cuts moved to the *nearest* key picture. That could bring back a second of what was cut out on purpose. | Pieces only ever get shorter, never longer. Possible because SteadyRec's recordings have no pictures that depend on later ones (checked with the Intel encoder; the quick save looks before it offers itself). |
+| In the first draft of the quick save, cuts moved to the *nearest* key picture. That could bring back a second of what was cut out on purpose. | Pieces only ever get shorter, never longer. Possible because Takestead's recordings have no pictures that depend on later ones (checked with the Intel encoder; the quick save looks before it offers itself). |
 | MP4 files can simply *hide* a part instead of removing it (an "edit list"). It is the fastest exact cut, but whoever gets the file can bring the hidden part back, such as a password on the screen. | Not used. What is cut out is really not in the saved file, and a test checks that. |
 | The draft wanted to encode only around the cuts and copy the rest. Mixing two encodings in one file is fragile; LosslessCut calls its version of this experimental. | Dropped. Saving is fast enough to encode everything again, and E4 covers the simple case without any encoding. |
 | Covering something private with a blur can sometimes be undone. | A solid box, not a blur. |
@@ -158,7 +158,7 @@ final name only when it is complete.
 
 ## 11. Why not just use an existing editor
 
-Shotcut, OpenShot and LosslessCut are free, open source and good, and SteadyRec's recordings are ordinary MP4 files that open in
+Shotcut, OpenShot and LosslessCut are free, open source and good, and Takestead's recordings are ordinary MP4 files that open in
 all of them. The reason for an own one is the short way: record, cut off both ends, done, with sounds and camera that
 already fit together. For more than that, one of those is the recommendation.
 

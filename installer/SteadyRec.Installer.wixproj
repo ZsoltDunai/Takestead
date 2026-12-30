@@ -1,9 +1,0 @@
-<Project Sdk="WixToolset.Sdk/5.0.2">
-  <PropertyGroup>
-    <OutputName>SteadyRec</OutputName>
-    <InstallerPlatform>x64</InstallerPlatform>
-    <DefineConstants>AppFiles=$(AppFiles);AppVersion=$(AppVersion)</DefineConstants>
-    <!-- These checks are about programs installed for all users. -->
-    <SuppressIces>ICE38;ICE64;ICE91</SuppressIces>
-  </PropertyGroup>
-</Project>

@@ -1,6 +1,7 @@
-# SteadyRec: plan for version 1
+# Takestead: plan for version 1
 
-*SteadyRec is a working title. Draft and review: 26 December 2026. State of the work: end of section 6.*
+*Draft and review: 26 December 2026. State of the work: end of section 6. Until 31 December 2026 the working title was
+SteadyRec; the name was changed because another screen recorder on GitHub has it.*
 
 A free, open source screen recorder for Windows. No licence keys, account, watermark or time limit.
 A browser version with fewer features follows, and then an editor.
@@ -73,15 +74,15 @@ changes mid-recording. A video file has one fixed size, so a simple recorder str
 3. The picture is scaled to fit the canvas in proportion, with black bars if needed. It is never stretched.
 4. Switching screens mid-recording only swaps the source. The canvas and file continue.
 5. If a screen is unplugged, the PC locks, or it sleeps: hold the last picture, then resume or finish the file cleanly.
-6. The app's own windows are per-monitor DPI aware, so SteadyRec stays sharp when it is moved too.
+6. The app's own windows are per-monitor DPI aware, so Takestead stays sharp when it is moved too.
 
 ## 4. Structure
 
 ```
-SteadyRec/
-  src/SteadyRec.Core/      settings, file naming, recording state (no UI, no Windows calls)
-  src/SteadyRec.Capture/   screens, windows, camera, canvas, sound, MP4 writing
-  src/SteadyRec.App/       WPF app: picker, area selector, control bar, tray, settings
+Takestead/
+  src/Takestead.Core/      settings, file naming, recording state (no UI, no Windows calls)
+  src/Takestead.Capture/   screens, windows, camera, canvas, sound, MP4 writing
+  src/Takestead.App/       WPF app: picker, area selector, control bar, tray, settings
   web/                     browser version (static page)
   tests/                   unit tests and recording checks
 ```
@@ -139,7 +140,7 @@ while the PC was in normal use:
 Also confirmed: the yellow border is not in the video, software encoding works (about 10% processor load), and in a
 simulation the sound stays within 3 ms for an hour even when the sound card's clock is wrong.
 
-Repeat it with `SteadyRec.Proof record`, `markers` and `check`. Run the program without arguments for help.
+Repeat it with `Takestead.Proof record`, `markers` and `check`. Run the program without arguments for help.
 
 Found for the next milestones:
 
@@ -156,9 +157,9 @@ Found for the next milestones:
 
 ### M2 started early: settings window (27 December 2026)
 
-`src/SteadyRec.App` has the first window: screen tiles with Identify, speaker and microphone with level meters, camera
+`src/Takestead.App` has the first window: screen tiles with Identify, speaker and microphone with level meters, camera
 with corner and size, quality, frame rate, folder with free space, open-folder buttons, and Record/Stop. Every choice is
-saved at once in `%APPDATA%\SteadyRec\settings.json` and was checked by operating the real window. It keeps itself out of
+saved at once in `%APPDATA%\Takestead\settings.json` and was checked by operating the real window. It keeps itself out of
 the video, warns about a muted speaker, a missing device or a full disk, and completes the file when it is closed.
 
 ### State on 30 December 2026
@@ -196,7 +197,7 @@ crash, at the next start of the app.
 | Shortcuts and tray menu, also with the window closed | 13 of 13 checks |
 | Browser version, real sharing of a tab in Edge and Chrome, also while its own tab is hidden | even 30 fps, sound within 40 ms |
 
-Repeat with `SteadyRec.Proof` (`record`, `markers`, `check`, `window-test`, `big-file`, `finish`) and `dotnet test`. Use
+Repeat with `Takestead.Proof` (`record`, `markers`, `check`, `window-test`, `big-file`, `finish`) and `dotnet test`. Use
 `--behind` for `markers`, and start the app with `--behind --settings FILE`: then nothing gets in the way of the person at
 the PC.
 
@@ -224,8 +225,7 @@ the PC.
 - The camera with an open lens in good light.
 - Install and record on a clean PC, on Windows 11, and with other graphics chips.
 - Browser version: a whole screen with its sound in Edge and Chrome, shared by hand.
-- Perhaps a name that is free (another screen recorder on GitHub is called "steadyrec" too), and a signature so that
-  Windows does not warn.
+- Perhaps a signature, so that Windows does not warn.
 
 ## 7. Review: what changed after checking the draft
 

@@ -1,4 +1,4 @@
-# SteadyRec
+# Takestead
 
 A free, open source screen recorder for Windows. No licence key, no account, no watermark, no time limit, and nothing is
 sent over the internet.
@@ -19,10 +19,10 @@ Needs Windows 10 version 2004 or newer, 64-bit.
 
 ## Install
 
-**[Download the latest version](https://github.com/ZsoltDunai/SteadyRec/releases/latest)** and choose one of the two:
+**[Download the latest version](https://github.com/ZsoltDunai/Takestead/releases/latest)** and choose one of the two:
 
-- **Portable:** unpack `SteadyRec-…-portable.zip` anywhere and start `SteadyRec.exe`. It keeps its settings in that folder.
-- **Installer:** run `SteadyRec-….msi`. It installs for you only and needs no administrator.
+- **Portable:** unpack `Takestead-…-portable.zip` anywhere and start `Takestead.exe`. It keeps its settings in that folder.
+- **Installer:** run `Takestead-….msi`. It installs for you only and needs no administrator.
 
 Neither is signed yet, so Windows may warn at the first start. That start can also take up to a minute, because
 Windows checks the new file. After that it takes 2 to 3 seconds.
@@ -61,9 +61,9 @@ The edit is kept in a small `.edit.json` file next to the recording, so you can 
 
 ## What is not tested yet
 
-SteadyRec was built and tested on one Windows 10 laptop with Intel graphics, with one and with two screens. Not tried yet:
+Takestead was built and tested on one Windows 10 laptop with Intel graphics, with one and with two screens. Not tried yet:
 Windows 11, other graphics chips, and unplugging a screen while recording. If something does not work, please
-[open an issue](https://github.com/ZsoltDunai/SteadyRec/issues).
+[open an issue](https://github.com/ZsoltDunai/Takestead/issues).
 
 The [plan](PLAN.md) and the [editor's plan](docs/EDITOR-PLAN.md) say what was built and measured.
 
@@ -72,13 +72,13 @@ The [plan](PLAN.md) and the [editor's plan](docs/EDITOR-PLAN.md) say what was bu
 With the .NET 10 SDK on Windows:
 
 ```powershell
-dotnet build SteadyRec.slnx -c Release
-dotnet test tests/SteadyRec.Tests -c Release
+dotnet build Takestead.slnx -c Release
+dotnet test tests/Takestead.Tests -c Release
 ./tools/publish.ps1     # portable zip and installer in dist/
 ```
 
-`src/SteadyRec.Core` has everything without Windows calls, `src/SteadyRec.Capture` the recording engine,
-`src/SteadyRec.Editing` reading, playing and saving for the editor, `src/SteadyRec.App` the windows, and `src/SteadyRec.Proof` a console program with measuring tools: for example
+`src/Takestead.Core` has everything without Windows calls, `src/Takestead.Capture` the recording engine,
+`src/Takestead.Editing` reading, playing and saving for the editor, `src/Takestead.App` the windows, and `src/Takestead.Proof` a console program with measuring tools: for example
 `window-test`, which records a window through 180 size changes and checks every picture. See [PLAN.md](PLAN.md) for the
 design and what was measured.
 

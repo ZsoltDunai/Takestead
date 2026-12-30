@@ -1,4 +1,4 @@
-SteadyRec contains the following software, all under the MIT licence (the same text as in LICENSE):
+Takestead contains the following software, all under the MIT licence (the same text as in LICENSE):
 
 NAudio (NAudio.Core, NAudio.Wasapi)
   Copyright Mark Heath 2026                                        https://github.com/naudio/NAudio

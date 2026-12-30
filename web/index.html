@@ -6,7 +6,7 @@
 <meta name="description" content="A free screen recorder that runs in the browser. Nothing is uploaded.">
 <!-- Nothing may be loaded from or sent to anywhere. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; media-src blob: mediastream:; img-src data:">
-<title>SteadyRec</title>
+<title>Takestead</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='8' fill='%231a6fd4'/><circle cx='8' cy='8' r='3' fill='white'/></svg>">
 <style>
   :root { color-scheme: light dark; --page: #f3f3f3; --card: #fff; --line: #dcdcdc; --text: #1b1b1b; --quiet: #5c5c5c; --accent: #0f62c4; --on-accent: #fff; --red: #c42b1c; }
@@ -57,7 +57,7 @@
 <body>
 <main>
   <header>
-    <h1>SteadyRec</h1>
+    <h1>Takestead</h1>
     <p class="quiet">Records your screen in the browser. Everything stays on this PC: nothing is uploaded.</p>
   </header>
 
@@ -126,8 +126,8 @@ const plain = { echoCancellation: false, noiseSuppression: false, autoGainContro
 
 // ---- Settings, kept in this browser only ----
 const settings = Object.assign({ pcOn: true, pcVolume: 100, micVolume: 100, mic: '', cam: '', corner: 'br', size: 20, quality: '0.1', fps: '30', countdown: '0' },
-  (() => { try { return JSON.parse(localStorage.getItem('steadyrec') || '{}'); } catch { return {}; } })());
-const save = () => { try { localStorage.setItem('steadyrec', JSON.stringify(settings)); } catch { /* private window */ } };
+  (() => { try { return JSON.parse(localStorage.getItem('takestead') || '{}'); } catch { return {}; } })());
+const save = () => { try { localStorage.setItem('takestead', JSON.stringify(settings)); } catch { /* private window */ } };
 // The page's own timers nearly stop while its tab is hidden, and choosing another tab hides it. A worker's do not.
 const naps = new Worker(URL.createObjectURL(new Blob(['onmessage = e => setTimeout(() => postMessage(e.data[0]), e.data[1])'], { type: 'text/javascript' }))), waiting = new Map();
 naps.onmessage = e => { waiting.get(e.data)(); waiting.delete(e.data); };
@@ -413,7 +413,7 @@ media?.addEventListener?.('devicechange', devices);
 
 // ---- Where it is saved ----
 const store = (mode, what) => new Promise((done, failed) => {
-  const open = indexedDB.open('steadyrec', 1);
+  const open = indexedDB.open('takestead', 1);
   open.onupgradeneeded = () => open.result.createObjectStore('kept');
   open.onerror = () => failed(open.error);
   open.onsuccess = () => { const r = what(open.result.transaction('kept', mode).objectStore('kept')); r.onsuccess = () => { done(r.result); open.result.close(); }; r.onerror = () => failed(r.error); };
@@ -421,10 +421,10 @@ const store = (mode, what) => new Promise((done, failed) => {
 let folder = null;
 const showFolder = () => { $('folder').textContent = folder ? folder.name : 'The downloads folder'; $('change').hidden = !window.showDirectoryPicker; };
 $('change').onclick = async () => {
-  try { folder = await showDirectoryPicker({ id: 'steadyrec', mode: 'readwrite', startIn: 'videos' }); showFolder(); await store('readwrite', s => s.put(folder, 'folder')); }
+  try { folder = await showDirectoryPicker({ id: 'takestead', mode: 'readwrite', startIn: 'videos' }); showFolder(); await store('readwrite', s => s.put(folder, 'folder')); }
   catch (e) { if (e.name !== 'AbortError') say(refused(e)); }
 };
-const fileName = ending => { const d = new Date(), t = n => String(n).padStart(2, '0'); return `SteadyRec ${d.getFullYear()}-${t(d.getMonth() + 1)}-${t(d.getDate())} ${t(d.getHours())}-${t(d.getMinutes())}-${t(d.getSeconds())}.${ending}`; };
+const fileName = ending => { const d = new Date(), t = n => String(n).padStart(2, '0'); return `Takestead ${d.getFullYear()}-${t(d.getMonth() + 1)}-${t(d.getDate())} ${t(d.getHours())}-${t(d.getMinutes())}-${t(d.getSeconds())}.${ending}`; };
 function download() {
   const link = Object.assign(document.createElement('a'), { href: resultUrl, download: last.name });
   link.click();
@@ -593,7 +593,7 @@ function tell() {
   const s = Math.floor(clock.ms / 1000), two = n => String(n).padStart(2, '0');
   const text = (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60);
   $('time').textContent = text;
-  if (!counting) document.title = recorder ? `${recorder.state === 'paused' ? '❚❚' : '●'} ${text} SteadyRec` : 'SteadyRec';
+  if (!counting) document.title = recorder ? `${recorder.state === 'paused' ? '❚❚' : '●'} ${text} Takestead` : 'Takestead';
 }
 setInterval(() => { if (recorder) tell(); }, 250);
 

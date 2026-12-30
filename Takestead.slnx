@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Takestead.App/Takestead.App.csproj" />
+    <Project Path="src/Takestead.Capture/Takestead.Capture.csproj" />
+    <Project Path="src/Takestead.Core/Takestead.Core.csproj" />
+    <Project Path="src/Takestead.Editing/Takestead.Editing.csproj" />
+    <Project Path="src/Takestead.Proof/Takestead.Proof.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Takestead.Tests/Takestead.Tests.csproj" />
+  </Folder>
+</Solution>
