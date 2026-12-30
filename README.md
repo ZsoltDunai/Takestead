@@ -19,8 +19,7 @@ Needs Windows 10 version 2004 or newer, 64-bit.
 
 ## Install
 
-There is no release to download yet. Until then, take both packages from the latest build under
-[Actions](https://github.com/ZsoltDunai/SteadyRec/actions) (needs a GitHub login), or build them yourself.
+**[Download the latest version](https://github.com/ZsoltDunai/SteadyRec/releases/latest)** and choose one of the two:
 
 - **Portable:** unpack `SteadyRec-…-portable.zip` anywhere and start `SteadyRec.exe`. It keeps its settings in that folder.
 - **Installer:** run `SteadyRec-….msi`. It installs for you only and needs no administrator.
@@ -60,9 +59,13 @@ The edit is kept in a small `.edit.json` file next to the recording, so you can 
 - When the PC goes to sleep, the recording ends and is saved.
 - The editor opens MP4 files with H.264 video and AAC sound, also from other programs. Videos filmed upright are refused.
 
-## What comes next
+## What is not tested yet
 
-A first release to download. See the [plan](PLAN.md) and the [editor's plan](docs/EDITOR-PLAN.md) for what was built and measured.
+SteadyRec was built and tested on one Windows 10 laptop with Intel graphics, with one and with two screens. Not tried yet:
+Windows 11, other graphics chips, and unplugging a screen while recording. If something does not work, please
+[open an issue](https://github.com/ZsoltDunai/SteadyRec/issues).
+
+The [plan](PLAN.md) and the [editor's plan](docs/EDITOR-PLAN.md) say what was built and measured.
 
 ## Build it yourself
 

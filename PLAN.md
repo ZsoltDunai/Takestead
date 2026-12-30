@@ -168,7 +168,7 @@ the video, warns about a muted speaker, a missing device or a full disk, and com
 | **M1 Engine** | Done, also with two real screens of different size and scaling |
 | **M2 App** | Done. The camera was tested, but it only saw black (ffmpeg gets the same picture), so colours and sharpness of a real scene are still unseen |
 | **M3 Reliability** | Done, except unplugging a screen while recording: not tried yet |
-| **M4 Release** | Portable zip, installer, readme, licence and automatic build are prepared. Installed, used and uninstalled on this PC without an administrator. Published on GitHub, which builds and tests every change. No release to download yet, and not yet tried on a clean PC |
+| **M4 Release** | Portable zip, installer, readme, licence and automatic build are prepared. Installed, used and uninstalled on this PC without an administrator. Published on GitHub, which builds and tests every change. Version 1.0 can be downloaded there. Not yet tried on a clean PC |
 | **M5 Browser** | Done for Edge, Chrome and Firefox. Firefox saves WebM and manages only about 15 pictures per second at 1920x1080 here |
 
 **How a recording is written.** The first idea, short files joined at the end, was not needed. Windows writes the
@@ -218,14 +218,14 @@ the PC.
   away; the browser version therefore needs 2 to 5 seconds before it begins.
 - Browsers write WebM without its length. The page fills it in, or players cannot jump to a place.
 
-**Still to do before version 1.0**
+**Still open after version 1.0**
 
 - Unplug a screen while recording.
 - The camera with an open lens in good light.
-- Install and record on a clean PC.
+- Install and record on a clean PC, on Windows 11, and with other graphics chips.
 - Browser version: a whole screen with its sound in Edge and Chrome, shared by hand.
-- A name that is free (another screen recorder on GitHub is called "steadyrec" too), a first release to download, and
-  perhaps a signature so that Windows does not warn.
+- Perhaps a name that is free (another screen recorder on GitHub is called "steadyrec" too), and a signature so that
+  Windows does not warn.
 
 ## 7. Review: what changed after checking the draft
 
