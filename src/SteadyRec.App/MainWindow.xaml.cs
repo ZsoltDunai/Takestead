@@ -61,6 +61,7 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        Overlay.KeepBehind(this);
         const string key = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
         int dark = Registry.GetValue(key, "AppsUseLightTheme", 1) is 0 ? 1 : 0;
         _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref dark, sizeof(int));
@@ -192,17 +193,6 @@ public partial class MainWindow : Window
         Activate();
     }
 
-    /// <summary>For tests: under all other windows, whatever happens.</summary>
-    internal void StayBehind()
-    {
-        Overlay.Prepare(this, clicksPass: false, hide: false, tool: false);
-        HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)!.AddHook((nint window, int message, nint wParam, nint lParam, ref bool handled) =>
-        {
-            if (message == 0x0046) unsafe { ((nint*)lParam)[1] = 1; *(uint*)(lParam + 32) = *(uint*)(lParam + 32) & ~0x4u | 0x10; } // WM_WINDOWPOSCHANGING
-            return 0;
-        });
-    }
-
     private void Exit() { if (_picking) return; _exiting = true; Close(); }
 
     /// <summary>Windows is shutting down and does not wait long.</summary>
@@ -216,7 +206,7 @@ public partial class MainWindow : Window
         {
             if (await AreaPicker.Pick(_model.Screens, _model.Area) is { } area) _model.Area = area;
         }
-        finally { _picking = false; Show(); Activate(); }
+        finally { _picking = false; Show(); if (!Overlay.Behind) Activate(); }
         await _model.RefreshPictures();
     }
 

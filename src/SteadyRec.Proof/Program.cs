@@ -37,6 +37,9 @@ internal static class Program
           --speaker-volume N      In percent; also --mic-volume
           --break-sound N         After N s, as if the sound devices were unplugged for a moment
 
+        window-test               Checks every picture of a window that is resized, moved and minimized; --out FILE
+          --across-screens        Moves it from one screen to the other and back instead
+        screens-test              Compares videos of every screen with screenshots; --out FOLDER (it shows your screens)
         big-file                  Checks recordings over 4 GB; --gb N --out FILE
         finish FILE               Repairs a recording that was cut off by a crash
 
@@ -57,7 +60,8 @@ internal static class Program
                 case "list": List(); return 0;
                 case "record": return Record(args);
                 case "markers": Markers.Run(Number(args, "--seconds", 20), Value(args, "--log") ?? "markers.csv", args.Contains("--behind")); return 0;
-                case "window-test": return WindowTest.Run(Value(args, "--out") ?? "window-test.mp4");
+                case "window-test": return WindowTest.Run(Value(args, "--out") ?? "window-test.mp4", args.Contains("--across-screens"));
+                case "screens-test": return ScreensTest.Run(Value(args, "--out") ?? "screens-test");
                 case "big-file": return BigFile.Run(Value(args, "--out") ?? "big.mp4", Number(args, "--gb", 4.6));
                 case "finish" when args.Length >= 2: Console.WriteLine(Mp4Pieces.Finish(args[1]) is { } length ? $"Repaired, {length.TotalSeconds:0.0} s" : "Nothing to repair"); return 0;
                 case "check" when args.Length >= 3: return SyncCheck.Run(args[1], args[2]);

@@ -28,7 +28,7 @@ public static class AreaPicker
             windows.Add(window);
         }
         foreach (var window in windows) window.Open();
-        (windows.FirstOrDefault(w => w.HasArea) ?? windows.FirstOrDefault(w => w.Screen.IsPrimary) ?? windows[0]).Activate();
+        if (!Overlay.Behind) (windows.FirstOrDefault(w => w.HasArea) ?? windows.FirstOrDefault(w => w.Screen.IsPrimary) ?? windows[0]).Activate();
         try { return await done.Task; }
         finally { foreach (var window in windows) window.Close(); }
     }
@@ -85,6 +85,7 @@ internal sealed partial class AreaWindow : Window
     {
         // Real pixels, and twice: entering a screen with another scaling makes Windows change the size once more.
         nint handle = new WindowInteropHelper(this).EnsureHandle();
+        Overlay.KeepBehind(this);
         SetWindowPos(handle, -1, Screen.X, Screen.Y, Screen.Width, Screen.Height, 0x0010);
         Show();
         SetWindowPos(handle, -1, Screen.X, Screen.Y, Screen.Width, Screen.Height, 0x0010);

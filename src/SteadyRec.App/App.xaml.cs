@@ -35,16 +35,13 @@ public partial class App : Application
             return;
         }
 
+        Overlay.Behind = e.Args.Contains("--behind");
         var window = new MainWindow(new SettingsFile(settings));
         MainWindow = window;
         ThreadPool.RegisterWaitForSingleObject(_show, (_, _) => Dispatcher.BeginInvoke(window.BringBack), null, Timeout.Infinite, executeOnlyOnce: false);
         SessionEnding += (_, _) => window.FinishAtOnce();
-        if (e.Args.Contains("--behind")) // so that tests do not get in the way of whoever uses the PC
-        {
-            window.ShowActivated = false;
-            window.SourceInitialized += (_, _) => window.StayBehind();
-        }
         Overlay.InRecordings = e.Args.Contains("--overlays-in-recordings"); // to look at them in tests
+        if (Overlay.Behind) window.ShowActivated = false;
         window.Show();
     }
 

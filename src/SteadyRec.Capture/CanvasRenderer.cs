@@ -2,6 +2,7 @@ using SteadyRec.Core;
 using Vortice;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
+using Vortice.Mathematics;
 
 namespace SteadyRec.Capture;
 
@@ -12,6 +13,7 @@ namespace SteadyRec.Capture;
 /// </summary>
 public sealed class CanvasRenderer : IDisposable
 {
+    private readonly GraphicsDevice _graphics;
     private readonly ID3D11VideoDevice _device;
     private readonly ID3D11VideoContext1 _context;
     private readonly Dictionary<nint, ID3D11VideoProcessorOutputView> _outputs = [];
@@ -21,10 +23,12 @@ public sealed class CanvasRenderer : IDisposable
     private ID3D11VideoProcessorEnumerator? _enumerator;
     private ID3D11VideoProcessor? _processor;
     private PixelArea _source;
+    private ID3D11Texture2D? _exact;
 
     public CanvasRenderer(GraphicsDevice graphics, int width, int height,
         (int X, int Y, int Width, int Height)? area = null, ColorSpaceType sourceColour = ColorSpaceType.RgbFullG22NoneP709)
     {
+        _graphics = graphics;
         _device = graphics.Device.QueryInterface<ID3D11VideoDevice>();
         _context = graphics.Context.QueryInterface<ID3D11VideoContext1>();
         _width = width;
@@ -36,6 +40,8 @@ public sealed class CanvasRenderer : IDisposable
     /// <param name="part">The part of the source to draw.</param>
     public void Draw(ID3D11Texture2D source, PixelArea part, ID3D11Texture2D target)
     {
+        // Graphics drivers round an odd beginning to the next even pixel, which would shift the picture by one.
+        if ((part.X | part.Y) % 2 != 0) (source, part) = (Exact(source, part), part with { X = 0, Y = 0 });
         if (_processor is null || part != _source) Configure(part);
 
         if (!_outputs.TryGetValue(target.NativePointer, out var output))
@@ -52,6 +58,22 @@ public sealed class CanvasRenderer : IDisposable
             ViewDimension = VideoProcessorInputViewDimension.Texture2D,
         });
         _context.VideoProcessorBlt(_processor!, output, 0, [new VideoProcessorStream { Enable = true, InputSurface = input }]).CheckError();
+    }
+
+    private ID3D11Texture2D Exact(ID3D11Texture2D source, PixelArea part)
+    {
+        var format = source.Description.Format;
+        if (_exact?.Description is not { } d || d.Width != part.Width || d.Height != part.Height || d.Format != format)
+        {
+            _exact?.Dispose();
+            _exact = _graphics.Device.CreateTexture2D(new Texture2DDescription
+            {
+                Width = (uint)part.Width, Height = (uint)part.Height, MipLevels = 1, ArraySize = 1, Format = format,
+                SampleDescription = new SampleDescription(1, 0), BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource,
+            });
+        }
+        _graphics.Context.CopySubresourceRegion(_exact, 0, 0, 0, 0, source, 0, new Box(part.X, part.Y, 0, part.Right, part.Bottom, 1));
+        return _exact;
     }
 
     private void Configure(PixelArea part)
@@ -95,6 +117,7 @@ public sealed class CanvasRenderer : IDisposable
     public void Dispose()
     {
         Release();
+        _exact?.Dispose();
         _context.Dispose();
         _device.Dispose();
     }

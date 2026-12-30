@@ -79,6 +79,21 @@ internal sealed class CountdownWindow : Window
 internal static partial class Overlay
 {
     public static bool InRecordings;
+    /// <summary>For tests: under all other windows, so that they do not get in the way of whoever uses the PC.</summary>
+    public static bool Behind;
+
+    /// <summary>Whatever happens. Does nothing outside of tests.</summary>
+    public static void KeepBehind(Window window)
+    {
+        if (!Behind) return;
+        window.ShowActivated = window.Topmost = false;
+        Prepare(window, clicksPass: false, hide: false, tool: false);
+        HwndSource.FromHwnd(new WindowInteropHelper(window).Handle)!.AddHook((nint _, int message, nint _, nint lParam, ref bool _) =>
+        {
+            if (message == 0x0046) unsafe { ((nint*)lParam)[1] = 1; *(uint*)(lParam + 32) = *(uint*)(lParam + 32) & ~0x4u | 0x10; } // WM_WINDOWPOSCHANGING
+            return 0;
+        });
+    }
 
     /// <summary>Not in Alt+Tab, never active, and left out of every recording.</summary>
     public static void Prepare(Window window, bool clicksPass, bool hide = true, bool tool = true)

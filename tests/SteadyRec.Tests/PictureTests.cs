@@ -74,15 +74,49 @@ public sealed class PictureTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(640, 270), InlineData(641, 270), InlineData(640, 271), InlineData(853, 361), InlineData(1118, 477), InlineData(1119, 478)]
+    public unsafe void An_area_begins_at_exactly_the_chosen_pixel(int left, int top)
+    {
+        // Grey blocks of 3 x 3 pixels, each with its own brightness, so that no shift can hide.
+        const int width = 800, height = 600;
+        var random = new Random(1);
+        var blocks = new byte[Width / 3 + 1, Height / 3 + 1];
+        for (int y = 0; y <= Height / 3; y++) for (int x = 0; x <= Width / 3; x++) blocks[x, y] = (byte)random.Next(256);
+        var pixels = new uint[Width * Height];
+        for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++) pixels[y * Width + x] = 0xFF000000 | blocks[x / 3, y / 3] * 0x010101u;
+        using var screen = Texture(pixels);
+        using var target = _graphics.CreateNv12Texture(width, height);
+        using var canvas = new CanvasRenderer(_graphics, width, height);
+        canvas.Draw(screen, new(left, top, width, height), target);
+
+        var (luma, _) = Read(target, height);
+        var errors = new Dictionary<(int, int), double>();
+        for (int dy = -2; dy <= 2; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                double sum = 0, n = 0;
+                for (int y = 4; y < height - 4; y += 5) for (int x = 4; x < width - 4; x += 5, n++) sum += Math.Abs(16 + blocks[(left + x + dx) / 3, (top + y + dy) / 3] * 219 / 255.0 - luma(x, y));
+                errors[(dx, dy)] = sum / n;
+            }
+        var best = errors.MinBy(e => e.Value);
+        Assert.True(best.Key == (0, 0) && best.Value < 1.5, $"best at {best.Key} with {best.Value:0.0}, at the right place {errors[(0, 0)]:0.0}");
+    }
+
     private static byte Brightness(int x) => (byte)(20 + x * 200 / CameraWidth);
 
     private static void Close(int expected, int actual, int tolerance, string what) =>
         Assert.True(Math.Abs(expected - actual) <= tolerance, $"{what}: expected {expected}, got {actual}");
 
-    private unsafe ID3D11Texture2D RedScreen()
+    private ID3D11Texture2D RedScreen()
     {
         var pixels = new uint[Width * Height];
         Array.Fill(pixels, 0xFFFF0000);
+        return Texture(pixels);
+    }
+
+    private unsafe ID3D11Texture2D Texture(uint[] pixels)
+    {
         var texture = _graphics.Device.CreateTexture2D(new Texture2DDescription
         {
             Width = Width, Height = Height, MipLevels = 1, ArraySize = 1, Format = Format.B8G8R8A8_UNorm,
@@ -92,7 +126,7 @@ public sealed class PictureTests : IDisposable
         return texture;
     }
 
-    private (Func<int, int, int> Luma, Func<int, int, (int U, int V)> Chroma) Read(ID3D11Texture2D texture)
+    private (Func<int, int, int> Luma, Func<int, int, (int U, int V)> Chroma) Read(ID3D11Texture2D texture, int height = Height)
     {
         var description = texture.Description;
         description.Usage = ResourceUsage.Staging;
@@ -102,11 +136,11 @@ public sealed class PictureTests : IDisposable
         _graphics.Context.CopyResource(copy, texture);
         var map = _graphics.Context.Map(copy, 0, MapMode.Read);
         int pitch = (int)map.RowPitch;
-        var bytes = new byte[pitch * Height * 3 / 2];
+        var bytes = new byte[pitch * height * 3 / 2];
         Marshal.Copy(map.DataPointer, bytes, 0, bytes.Length);
         _graphics.Context.Unmap(copy, 0);
         return ((x, y) => bytes[y * pitch + x],
-            (x, y) => (bytes[(Height + y / 2) * pitch + (x & ~1)], bytes[(Height + y / 2) * pitch + (x & ~1) + 1]));
+            (x, y) => (bytes[(height + y / 2) * pitch + (x & ~1)], bytes[(height + y / 2) * pitch + (x & ~1) + 1]));
     }
 
     public void Dispose() => _graphics.Dispose();

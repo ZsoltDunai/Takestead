@@ -17,8 +17,10 @@ internal static partial class WindowTest
 
     private sealed record Step(string Name, double Aspect, bool Moving);
 
-    public static int Run(string path)
+    public static int Run(string path, bool acrossScreens)
     {
+        var other = Screens.All().FirstOrDefault(s => !s.IsPrimary);
+        if (acrossScreens && other is null) { Console.WriteLine("Only one screen is connected."); return 1; }
         TestForm form = null!;
         using var shown = new ManualResetEventSlim();
         var ui = new Thread(() =>
@@ -52,6 +54,9 @@ internal static partial class WindowTest
         }
 
         Do("as it starts", 1, null);
+        if (acrossScreens) Across(other!);
+        else
+        {
         Do("larger", 1, () => { form.Bounds = new Rectangle(40, 40, 1400, 900); form.Refresh(); });
         Do("small", 1, () => { form.Bounds = new Rectangle(200, 200, 420, 300); form.Refresh(); });
         Do("tall", 1, () => { form.Bounds = new Rectangle(300, 40, 400, 900); form.Refresh(); });
@@ -62,12 +67,29 @@ internal static partial class WindowTest
         Do("after dragging back", 1, null);
         Drag("moving", 60, i => new Rectangle(40 + i * 14, 60 + i * 5, 490, 390));
         Do("after moving", 0.7, null);
-        for (int i = 1; i <= 8; i++)
+        }
+        for (int i = 1; i <= (acrossScreens ? 2 : 8); i++)
         {
             Do($"minimized {i}", 0.45, () => ShowWindow(form.Handle, 7)); // without giving the keyboard to another window
             Do($"back again {i}", 0.45, () => ShowWindow(form.Handle, 4)); // paints when it gets round to it, like most programs
         }
         form.Invoke(form.Close);
+        void Across(ScreenInfo s)
+        {
+            // The two can have different scaling; then Windows makes the window larger or smaller on the way.
+            int width = Screens.All()[0].Width;
+            void Size(string name, int x, int y, int w, int h) => Do(name, 1, () => { form.Bounds = new Rectangle(x, y, w, h); form.Refresh(); });
+            Size("jumps to the other screen", s.X + 100, s.Y + 80, 900, 600);
+            Size("large there", s.X + 40, s.Y + 40, s.Width - 200, s.Height - 200);
+            Size("small there", s.X + 300, s.Y + 200, 500, 400);
+            Size("back on the first", 100, 100, 800, 600);
+            Drag("dragged to the other", 110, i => new Rectangle(width - 900 + i * 14, 100 + i, form.Width, form.Height));
+            Do("after dragging there", 1, null);
+            Drag("dragged back", 110, i => new Rectangle(width + 640 - i * 14, 210 - i, form.Width, form.Height));
+            Do("after dragging back", 1, null);
+            Size("half on each", width - 400, 200, 800, 500);
+            Size("whole on the other", s.X + 200, s.Y + 100, 1000, 700);
+        }
         for (int i = 0; i < 40 && recorder.EndReason is null && recorder.Failure is null; i++) Thread.Sleep(50);
         var report = recorder.Stop();
         ui.Join();
