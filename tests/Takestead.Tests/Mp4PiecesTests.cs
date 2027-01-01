@@ -29,6 +29,27 @@ public sealed class Mp4PiecesTests : IDisposable
         Assert.Equal([1u, 4u, 7u], Numbers(file, 0, "stss", 16)); // the first picture of each piece
     }
 
+    [Fact]
+    public void Files_from_a_browser_keep_their_samples_and_times()
+    {
+        File.WriteAllBytes(_path, Recording(pieces: 3, browser: true));
+        Assert.Equal(15 * 1024 / 48000.0, Mp4Pieces.Finish(_path)!.Value.TotalSeconds, 3);
+        byte[] file = File.ReadAllBytes(_path);
+        Assert.Equal(Pictures, Samples(file, 0));
+        Assert.Equal(Sounds, Samples(file, 1));
+        // Each piece begins 10 later than its samples say: the last one before it lasts longer.
+        Assert.Equal([2u, 1000u, 1u, 1010u, 2u, 1000u, 1u, 1010u, 3u, 1000u], Numbers(file, 0, "stts", 16));
+    }
+
+    [Fact]
+    public void A_piece_that_points_outside_its_data_is_refused_and_the_file_stays()
+    {
+        byte[] bad = Recording(pieces: 2, browser: true, wrong: 4);
+        File.WriteAllBytes(_path, bad);
+        Assert.Throws<InvalidDataException>(() => Mp4Pieces.Finish(_path));
+        Assert.Equal(bad, File.ReadAllBytes(_path));
+    }
+
     [Theory]
     [InlineData(1)]   // cut inside the last piece's data
     [InlineData(60)]  // most of it is missing
@@ -59,9 +80,9 @@ public sealed class Mp4PiecesTests : IDisposable
         Assert.Equal(finished, File.ReadAllBytes(_path));
     }
 
-    // A small file as Windows writes it
+    // A small file as Windows writes it, or as browsers do: counted from the start of each piece, with the time it begins
 
-    private static byte[] Recording(int pieces)
+    private static byte[] Recording(int pieces, bool browser = false, uint wrong = 0)
     {
         var file = new List<byte>();
         file.AddRange(Box("ftyp", Encoding.ASCII.GetBytes("mp42\0\0\0\0")));
@@ -77,7 +98,12 @@ public sealed class Mp4PiecesTests : IDisposable
                     Full("trun", 0x701, [3, 0, .. pictures.SelectMany((s, i) => new[] { 1000u, (uint)s.Length, i == 0 ? 0u : 0x10000u })])),
                 Box("traf", Full("tfhd", 1, [2, (uint)(at >> 32), (uint)at]),
                     Full("trun", 0x201, [5, (uint)string.Concat(pictures).Length, .. sounds.Select(s => (uint)s.Length)])));
-            file.AddRange(Head((ulong)(file.Count + Head(0).Length + 8)));
+            byte[] Other(uint data) => Box("moof", Full("mfhd", 0, [(uint)p + 1]),
+                Box("traf", Full("tfhd", 0x20000, [1]), Full("tfdt", 0x01000000, [0, (uint)p * 3010]),
+                    Full("trun", 0x701, [3, data - wrong, .. pictures.SelectMany((s, i) => new[] { 1000u, (uint)s.Length, i == 0 ? 0u : 0x10000u })])),
+                Box("traf", Full("tfhd", 0x20000, [2]), Full("tfdt", 0, [(uint)p * 5 * 1024]),
+                    Full("trun", 0x201, [5, data + (uint)string.Concat(pictures).Length, .. sounds.Select(s => (uint)s.Length)])));
+            file.AddRange(browser ? Other((uint)Other(0).Length + 8) : Head((ulong)(file.Count + Head(0).Length + 8)));
             file.AddRange(Box("mdat", data));
         }
         return [.. file];

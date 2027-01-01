@@ -83,7 +83,7 @@
       <label class="switch"><input type="checkbox" id="pc-on"> What the PC plays</label>
       <div class="row"><label for="pc-volume">Volume</label><input type="range" id="pc-volume" min="0" max="200" step="5"><output id="pc-percent"></output></div>
       <meter id="pc-level" max="1" aria-label="PC sound level"></meter>
-      <p class="quiet" id="pc-note" style="margin-top:6px">In the browser's window, also tick that sound is shared.</p>
+      <p class="quiet" id="pc-note" style="margin-top:6px">When the browser asks what to share, also tick the sound option.</p>
       <label class="switch" style="margin-top:18px"><input type="checkbox" id="mic-on"> Microphone</label>
       <div class="row"><label for="mic">Device</label><select id="mic"></select></div>
       <div class="row"><label for="mic-volume">Volume</label><input type="range" id="mic-volume" min="0" max="200" step="5"><output id="mic-percent"></output></div>
@@ -307,8 +307,8 @@ async function askForScreen() {
   old?.getTracks().forEach(t => t.stop());
   stream.getVideoTracks()[0].addEventListener('ended', () => { if (shared === stream) lost(); });
   if (stream.getAudioTracks().length) sound.add('pc', stream); else sound.remove('pc');
-  $('pc-note').textContent = !$('pc-on').checked || stream.getAudioTracks().length ? 'In the browser\'s window, also tick that sound is shared.'
-    : 'The browser gave no sound. Share a whole screen or a tab, and tick that sound is shared.';
+  $('pc-note').textContent = !$('pc-on').checked || stream.getAudioTracks().length ? 'When the browser asks what to share, also tick the sound option.'
+    : 'The browser gave no sound. Share a whole screen or a tab, and tick the sound option.';
   area = null;
   $('live').srcObject = new MediaStream(stream.getVideoTracks());
   await $('live').play().catch(() => {});
@@ -440,6 +440,8 @@ function clearResult() {
 // ---- Recording ----
 const clock = { sum: 0, since: null, start() { this.sum = 0; this.since = performance.now(); }, hold() { this.sum = this.ms; this.since = null; }, go() { this.since = performance.now(); }, get ms() { return this.sum + (this.since === null ? 0 : performance.now() - this.since); } };
 const kinds = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1.640033,opus', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+// Without a sound track the kind must not name a sound format, or Firefox waits for sound forever and writes nothing.
+const bestKind = withSound => { const kind = kinds.find(k => MediaRecorder.isTypeSupported(k)); return withSound ? kind : kind.split(',')[0]; };
 
 async function start() {
   busy = true;
@@ -452,14 +454,14 @@ async function start() {
     if (!await countDown()) { say('Cancelled.'); return; }
     if (!shared) { say('Sharing was stopped.'); return; }
 
+    say('Getting ready. The recording begins in a moment.');
     const [width, height] = pixels(), fps = Number(settings.fps);
     mixer = makeMixer(width, height, fps, shared.getVideoTracks()[0], camera?.getVideoTracks()[0], { area, corner: settings.corner, size: settings.size / 100 });
-    const stream = new MediaStream([mixer.track]);
-    (await sound.tracks()).forEach(t => stream.addTrack(t)); // also without any sound yet: a microphone can still be added
-
-    const mimeType = kinds.find(k => MediaRecorder.isTypeSupported(k));
+    const heard = await sound.tracks(); // also without any sound yet: a microphone can still be added
+    const stream = new MediaStream([mixer.track, ...heard]), mimeType = bestKind(heard.length > 0);
     await mixer.ready;
-    await warmUp(mixer.track, mimeType);
+    if (!await warmUp(mixer.track)) throw new Error('the browser gave no picture. Try again, or restart the browser.');
+    if (!shared) throw new Error('sharing was stopped.');
     const r = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: Math.max(1.5e6, width * height * fps * settings.quality), audioBitsPerSecond: 192000 });
     const name = fileName((r.mimeType || mimeType).includes('mp4') ? 'mp4' : 'webm'), pieces = [];
     if (folder) { const file = await folder.getFileHandle(name, { create: true }); target = { file, stream: await file.createWritable() }; }
@@ -477,10 +479,13 @@ async function start() {
       last = { name, blob: into ? await into.file.getFile() : await withLength(new Blob(pieces, { type: r.mimeType }), clock.ms) };
       resultUrl = URL.createObjectURL(last.blob);
     });
+    const begun = new Promise(done => { r.onstart = done; });
     r.start(1000);
+    clock.start();
+    await Promise.race([begun, nap(5000)]); // only now is anything written
+    if (r.state === 'inactive') throw new Error('the browser stopped it.');
     recorder = r;
     target = null;
-    clock.start();
     say('');
   } catch (e) {
     say(e.name === 'NotAllowedError' ? 'Nothing was chosen.' : 'Recording could not start: ' + refused(e));
@@ -512,13 +517,33 @@ async function withLength(blob, ms) {
   return new Blob([blob.slice(0, at + 4), length, duration, info, blob.slice(from + size)], { type: blob.type });
 }
 
-/** The first pictures wake the encoder, during which the browser drops others. Better in a recording nobody sees. */
-async function warmUp(track, mimeType) {
-  const r = new MediaRecorder(new MediaStream([track]), { mimeType });
-  const awake = new Promise(done => { r.ondataavailable = e => { if (e.data.size > 2000) done(); }; r.onerror = done; });
+/**
+ * The first recording in a browser that was just started takes 4 seconds to wake up, on a busy PC up to 14 (measured), and
+ * the browser throws away the pictures of that time. So this is done in a recording nobody sees. True once pictures are written.
+ */
+async function warmUp(track) {
+  const r = new MediaRecorder(new MediaStream([track]), { mimeType: bestKind(false) });
+  const awake = new Promise(done => { r.onstart = () => done(true); r.onerror = () => done(false); });
   r.start(100);
-  await Promise.race([awake, nap(1500)]);
+  const well = await Promise.race([awake, nap(30000)]);
   if (r.state !== 'inactive') r.stop();
+  return !!well;
+}
+/** The same with a small made-up picture when the page opens, so that nobody has to wait for it later. */
+async function wakeEarly() {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 180 }), g = canvas.getContext('2d');
+  const track = canvas.captureStream(30).getVideoTracks()[0];
+  let waiting = true;
+  (async () => { for (let n = 0; waiting; n++) { g.fillStyle = n % 2 ? '#000' : '#fff'; g.fillRect(0, 0, 320, 180); await nap(33); } })();
+  try { await warmUp(track); } catch { /* start() tries again and says what is wrong */ }
+  waiting = false;
+  track.stop();
+}
+/** A video without a picture must not pass for a good one. */
+async function checkPicture(url) {
+  const v = $('result');
+  const known = await Promise.race([new Promise(done => { v.onloadedmetadata = () => done(true); }), nap(10000)]);
+  if (known && url === resultUrl && !v.videoWidth) say(`${last.name} has no picture, only sound. The browser did not give any. Please record again.`);
 }
 
 async function countDown() {
@@ -549,6 +574,7 @@ async function stop(why) {
     if (!folder) download();
     say(`${why ?? 'Saved:'} ${last.name} (${(last.blob.size / 1e6).toFixed(1)} MB)`);
     $('result').src = resultUrl;
+    checkPicture(resultUrl);
   } catch (e) { say('The recording could not be completed: ' + e.message); }
   mixer.end();
   mixer = recorder = null;
@@ -605,6 +631,7 @@ if (!media?.getDisplayMedia || !window.MediaRecorder) {
   show();
   say('');
   devices();
+  wakeEarly();
   if (window.showDirectoryPicker) store('readonly', s => s.get('folder')).then(f => { if (f) { folder = f; showFolder(); } }).catch(() => {});
 }
 showFolder();

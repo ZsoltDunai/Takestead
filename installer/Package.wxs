@@ -16,6 +16,7 @@
       <Files Include="$(AppFiles)\**" Directory="INSTALLFOLDER" />
       <Component Id="StartMenu" Directory="ProgramMenuFolder" Guid="b0b3c8a1-0a63-4a5e-8a62-7d6c0b0f4e11">
         <Shortcut Id="StartMenuShortcut" Name="Takestead" Description="Screen recorder" Target="[INSTALLFOLDER]Takestead.exe" WorkingDirectory="INSTALLFOLDER" Icon="Takestead.ico" />
+        <Shortcut Id="BrowserShortcut" Name="Takestead in the browser" Description="Screen recorder in Edge, Chrome or Firefox" Target="[INSTALLFOLDER]Takestead in the browser.html" WorkingDirectory="INSTALLFOLDER" Icon="Takestead.ico" />
         <RegistryValue Root="HKCU" Key="Software\Takestead" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </Feature>

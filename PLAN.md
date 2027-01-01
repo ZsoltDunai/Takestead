@@ -169,7 +169,7 @@ the video, warns about a muted speaker, a missing device or a full disk, and com
 | **M1 Engine** | Done, also with two real screens of different size and scaling |
 | **M2 App** | Done. The camera was tested, but it only saw black (ffmpeg gets the same picture), so colours and sharpness of a real scene are still unseen |
 | **M3 Reliability** | Done, except unplugging a screen while recording: not tried yet |
-| **M4 Release** | Portable zip, installer, readme, licence and automatic build are prepared. Installed, used and uninstalled on this PC without an administrator. Published on GitHub, which builds and tests every change. Version 1.0 can be downloaded there. Not yet tried on a clean PC |
+| **M4 Release** | Portable zip, installer, readme, licence and automatic build are prepared. Installed, used and uninstalled on this PC without an administrator. Published on GitHub, which builds and tests every change. Version 1.0 can be downloaded there, since 1.0.1 with the browser version in both packages. Not yet tried on a clean PC |
 | **M5 Browser** | Done for Edge, Chrome and Firefox. Firefox saves WebM and manages only about 15 pictures per second at 1920x1080 here |
 
 **How a recording is written.** The first idea, short files joined at the end, was not needed. Windows writes the
@@ -215,8 +215,13 @@ the PC.
 - A browser's recorder counts sound and picture each from their own first piece. Both must flow before it starts, or one
   is late for the whole video. Shared sound also takes about 40 ms longer than the picture.
 - A browser's sound track in which nothing ever arrives cuts the whole video short, so silence is always mixed in.
-- Chrome drops about a second of pictures while its encoder wakes up. A short recording that is thrown away takes that
-  away; the browser version therefore needs 2 to 5 seconds before it begins.
+- The first recording in a browser that was just started takes 2 to 4 seconds to wake up, on a busy PC up to 14, and the
+  pictures of that time are thrown away. Version 1.0.0 waited at most 1.5 seconds for it, so a short video could end up
+  with sound but no picture. Now the page wakes the browser when it opens, waits until pictures are really written before
+  it says that it records, and checks every finished video for a picture.
+- Firefox writes nothing at all when the chosen format names a sound format but there is no sound track.
+- Edge and Chrome also write MP4 in pieces, but count from the start of each piece, and the lengths of their pictures are only
+  roughly right: the time at which a piece begins is exact. The editor uses that time, or sound and picture would drift.
 - Browsers write WebM without its length. The page fills it in, or players cannot jump to a place.
 
 **Still open after version 1.0**

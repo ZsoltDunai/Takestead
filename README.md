@@ -1,9 +1,14 @@
 # Takestead
 
-A free, open source screen recorder for Windows. No licence key, no account, no watermark, no time limit, and nothing is
-sent over the internet.
+A free, open source screen recorder and editor for Windows, with a small version for the browser. No licence key, no account,
+no watermark, no time limit, and nothing is sent over the internet.
 
-![The main window](docs/pictures/1-main-window.png)
+![The main window, with the four steps to a recording](docs/pictures/1-main-window.png)
+
+**Four steps to a recording:** choose what to record (1), check the sound (2) and the folder (3), and press **Record** (4).
+Stop with the small control bar on the screen, or with Ctrl+Shift+F9. Then press **Edit** to cut the video, or open the folder.
+
+## What it can do
 
 - Record **a screen**, **an area** or **one application**. An application is followed wherever it goes: moving it to
   another screen or resizing it never stretches or garbles the video.
@@ -21,14 +26,37 @@ Needs Windows 10 version 2004 or newer, 64-bit.
 
 **[Download the latest version](https://github.com/ZsoltDunai/Takestead/releases/latest)** and choose one of the two:
 
-- **Portable:** unpack `Takestead-…-portable.zip` anywhere and start `Takestead.exe`. It keeps its settings in that folder.
-- **Installer:** run `Takestead-….msi`. It installs for you only and needs no administrator.
+- **Installer:** run `Takestead-….msi`. It installs for you only and needs no administrator. Then start **Takestead** from the
+  Start menu.
+- **Portable:** nothing is installed. Unpack `Takestead-…-portable.zip` anywhere, for example with a right-click and
+  **Extract all**, and open the new folder:
 
-Neither is signed yet, so Windows may warn at the first start. That start can also take up to a minute, because
-Windows checks the new file. After that it takes 2 to 3 seconds.
+  | File | |
+  |---|---|
+  | `Takestead.exe` | The recorder and editor. Double-click to start |
+  | `Takestead in the browser.html` | The [browser version](#in-the-browser). Double-click to open it |
+  | `portable.txt` | While it is there, the settings are kept in this folder |
 
-There is also a [browser version](web/index.html) for quick recordings in Edge, Chrome or Firefox. It cannot choose a speaker, open the
-folder or use shortcuts in other programs, because browsers do not allow that.
+Neither is signed yet, so Windows may warn at the first start: choose **More info**, then **Run anyway**. That start can also
+take up to a minute, because Windows checks the new file. After that it takes 2 to 3 seconds.
+
+## In the browser
+
+For a quick recording without starting a program, also on a PC where you may not run one. Double-click
+`Takestead in the browser.html` in the portable folder, or choose **Takestead in the browser** in the Start menu after installing. Only
+need this one? Download `Takestead-…-browser.html` from the [same page](https://github.com/ZsoltDunai/Takestead/releases/latest).
+
+![The browser version, with the steps to a recording](docs/pictures/5-browser-version.png)
+
+1. Press **Choose what to record…**. The browser asks for a screen, a window or a tab. For sound, take a whole screen or a tab
+   and tick the sound option there.
+2. Only a part of it? Drag a box over the picture.
+3. Press **Record**, and the same button again to stop. Right after opening the browser it can take some seconds to begin.
+4. The video is in your downloads folder, or in the one you choose here.
+
+Edge and Chrome work best: they save MP4. Firefox saves WebM, with fewer pictures per second. Leave the tab open while it records. The
+browser version has no editor, but the Windows program can edit its MP4 videos. It cannot choose a speaker, use shortcuts in other programs
+or repair a video after a crash, because browsers do not allow that.
 
 ## Editing
 

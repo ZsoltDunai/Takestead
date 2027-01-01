@@ -20,6 +20,16 @@ public static class Mp4Pieces
         public readonly List<uint> KeySamples = [];
         public readonly List<(long Offset, uint Samples)> Chunks = [];
         public long Length;
+
+        /// <summary>Browsers write the length of each sample only roughly, but exactly when a piece begins.</summary>
+        public void BeginPiece(long time)
+        {
+            if (Durations.Count == 0) return;
+            long last = Durations[^1] + time - Length;
+            if (last is <= 0 or > uint.MaxValue) return;
+            Durations[^1] = (uint)last;
+            Length = time;
+        }
     }
 
     /// <summary>Whether the file is still in pieces, because the program that wrote it never finished it.</summary>
@@ -50,7 +60,7 @@ public static class Mp4Pieces
             {
                 // A piece without all of its data is the one that was being written.
                 if (NextBox(file, box.Start + box.Size) is not { Type: "mdat" } data) break;
-                AddPiece(Read(file, box.Start, box.Size), tracks, data.Start + data.Header, data.Start + data.Size);
+                AddPiece(Read(file, box.Start, box.Size), tracks, box.Start, data.Start + data.Header, data.Start + data.Size);
                 end = data.Start + data.Size;
             }
             else end = box.Start + box.Size;
@@ -146,7 +156,7 @@ public static class Mp4Pieces
         return tracks;
     }
 
-    private static void AddPiece(byte[] piece, List<Track> tracks, long data, long dataEnd)
+    private static void AddPiece(byte[] piece, List<Track> tracks, long pieceStart, long data, long dataEnd)
     {
         long next = data;
         foreach (int part in Children(piece, 0, 8).Where(at => TypeAt(piece, at) == "traf"))
@@ -162,6 +172,8 @@ public static class Mp4Pieces
             if ((flags & 16) != 0) { size = U32(piece, at); at += 4; }
             if ((flags & 32) != 0) kind = U32(piece, at);
             if (start < data || start > dataEnd) start = data; // the place it claims cannot be right
+            if ((flags & 0x20001) == 0x20000) start = pieceStart; // the way browsers do it
+            if (Find(piece, 8, "tfdt", part) is >= 0 and var time) track.BeginPiece(piece[time + 8] == 1 ? I64(piece, time + 12) : U32(piece, time + 12));
 
             foreach (int run in Children(piece, part, 8).Where(r => TypeAt(piece, r) == "trun"))
             {
@@ -180,7 +192,7 @@ public static class Mp4Pieces
                     if ((has & 0x200) != 0) { s = U32(piece, p); p += 4; }
                     if ((has & 0x400) != 0) { k = U32(piece, p); p += 4; }
                     if ((has & 0x800) != 0) { shift = (int)U32(piece, p); p += 4; }
-                    if (position + s > dataEnd) throw new InvalidDataException("A piece of the recording points outside its data.");
+                    if (position < data || position + s > dataEnd) throw new InvalidDataException("A piece of the recording points outside its data.");
                     track.Sizes.Add(s);
                     track.Durations.Add(d);
                     track.Shifts.Add(shift);
